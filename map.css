@@ -325,3 +325,5 @@
 }
 .gb-need label { flex-wrap: nowrap; white-space: nowrap; }
 @media (min-width: 761px) { .gb-more-filters .gb-need { gap: 0 10px; } .gb-more-filters .gb-need label { font-size: 0.93rem; gap: 6px; } }
+/* When the page glides to the plan list, stop just below the sticky menu bar */
+#results { scroll-margin-top: 96px; }
