@@ -81,14 +81,31 @@
   }
 
   let card;
-  window.openCallCard = function (reason) {
+  window.openCallCard = function (reason, title) {
     card = card || build();
+    card.querySelector("#call-title").textContent = title || "Speak to a licensed representative";
     const zip = document.querySelector("#zip, #zip-input");
     if (zip && /^\d{5}$/.test(zip.value) && !card.querySelector("#cb-zip").value) card.querySelector("#cb-zip").value = zip.value;
     card.querySelector(".call-card__status").textContent = reason ||
       (openNow() ? "We're open now. Call from any phone:" : "We're closed right now. Leave your number and we'll call you during business hours, or call when we open:");
     card.showModal();
   };
+
+  // Scroll offer (home page only, Jasaun asked): once someone scrolls about halfway down, offer the call card.
+  // Only once per visit, never on page load, and it closes with the X, a click outside, or Esc.
+  if (document.body.dataset.scrollOffer !== undefined) {
+    const onScroll = () => {
+      const half = (document.documentElement.scrollHeight - innerHeight) * 0.5;
+      if (scrollY < half || sessionStorage.getItem("mn-scroll-offer")) return;
+      sessionStorage.setItem("mn-scroll-offer", "1");
+      removeEventListener("scroll", onScroll);
+      if (!document.querySelector("dialog[open]")) {
+        window.openCallCard("A licensed representative can check plans, givebacks and food cards in your ZIP code at no cost.",
+          "Want help finding a plan?");
+      }
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+  }
 
   document.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="tel:"]');
