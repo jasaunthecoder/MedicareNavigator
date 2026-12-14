@@ -423,9 +423,13 @@ async function showCounty(fips, { zoom = true, scroll = false } = {}) {
     : "";
   const card = giveback ? givebackCard : dsnpCard;
   const foodMax = chronic ? c.csnpFoodMax : c.foodMax;
+  if (state.mode === "giveback" && state.givebackPending && state.meds === "0" && c.givebackMax) {
+    state.givebackPending = false;
+    openLeadForm("giveback", fips, c.givebackMax);
+  }
   if (state.mode === "dsnp" && state.leadPending && foodMax) {
     state.leadPending = false;
-    openLeadForm(fips, foodMax);
+    openLeadForm("food", fips, foodMax);
   }
   const n = list.length;
   if (!n) {
@@ -552,13 +556,27 @@ function fitCallout(fips, max) {
 
 // ---------- Medicaid lead form ----------
 // Opens after someone picks "Medicaid: Yes" (only once per visit). Never opens just from loading a link.
-function openLeadForm(fips, max) {
+// kind "food": after "Medicaid: Yes". kind "giveback": after "No prescriptions".
+function openLeadForm(kind, fips, max) {
   const dlg = $("#lead-dialog");
-  if (state.leadShown || !dlg || typeof dlg.showModal !== "function") return;
-  state.leadShown = true;
-  // Careful wording: "could" and "up to", never a promised amount.
-  $("#lead-text").innerHTML = `Plans for people with Medicaid in <strong>${esc(nameOf(fips))}</strong> offer food cards of
-    <strong>up to about ${money(max)} a month</strong> for ${PLAN_YEAR}.`;
+  state.leadShown = state.leadShown || {};
+  if (state.leadShown[kind] || !dlg || typeof dlg.showModal !== "function" || dlg.open) return;
+  state.leadShown[kind] = true;
+  state.leadKind = kind;
+  const where = `<strong>${esc(nameOf(fips))}</strong>`;
+  // Careful wording: "could", "may" and "up to", never a promised amount.
+  if (kind === "food") {
+    $("#lead-title").textContent = "You could qualify for a food card";
+    $("#lead-text").innerHTML = `Plans for people with Medicaid in ${where} offer food cards of
+      <strong>up to about ${money(max)} a month</strong> for ${PLAN_YEAR}.`;
+    $("#lead-small").textContent = "Benefits vary by plan and area. Food cards are for people who meet the plan's rules and are often shared with other items like over-the-counter products.";
+  } else {
+    $("#lead-title").textContent = "A giveback plan may be a great fit for you";
+    $("#lead-text").innerHTML = `With no prescriptions, you may be a strong candidate. Plans in ${where} filed Part B
+      givebacks of <strong>up to ${money(max)} a month</strong> for ${PLAN_YEAR}, money that could go back into your
+      Social Security check every month.`;
+    $("#lead-small").textContent = "Benefits vary by plan and area. You must keep paying your Part B premium and live in the plan's service area. A giveback can't be more than your Part B premium.";
+  }
   if (state.zip) $("#lead-zip").value = state.zip;
   $("#lead-msg").textContent = "";
   dlg.showModal();
@@ -588,7 +606,9 @@ function wireLeadForm() {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({ first_name: f.first_name.value.trim(), phone, zip: f.zip.value, consent: true,
-          source: "giveback-map medicaid", county: state.fips ? nameOf(state.fips) : "" }),
+          email: f.email.value.trim(), best_time: f.best_time.value,
+          source: state.leadKind === "food" ? "map: medicaid food card" : "map: giveback, no prescriptions",
+          county: state.fips ? nameOf(state.fips) : "" }),
       });
       if (!res.ok) throw new Error(res.status);
       f.hidden = true;
@@ -724,7 +744,11 @@ async function start() {
       applyFilters();
     }));
   document.querySelectorAll('input[name="meds"]').forEach((r) =>
-    r.addEventListener("change", () => { state.meds = r.value; applyFilters(); }));
+    r.addEventListener("change", () => {
+      state.meds = r.value;
+      state.givebackPending = r.value === "0"; // offer the giveback form once a county is showing
+      applyFilters();
+    }));
   $("#has-chronic").addEventListener("change", (e) => { state.chronic = e.target.checked; applyFilters(); });
   $("#has-va").addEventListener("change", (e) => { state.va = e.target.checked; applyFilters(); });
   document.querySelectorAll(".gb-need input").forEach((box) =>
