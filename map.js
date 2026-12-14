@@ -18,12 +18,12 @@ const DATA = `${BASE}data/giveback/`;
 
 // Color steps for the map: more money back = darker red.
 const BINS = [
-  { min: 150, color: "#880D1E", label: "$150 or more" },
-  { min: 100, color: "#DD2D4A", label: "$100 to $149" },
-  { min: 50, color: "#f087a1", label: "$50 to $99" },
-  { min: 0.01, color: "#fccfde", label: "Under $50" },
+  { min: 150, color: "#0b2545", label: "$150 or more" }, // navy (site palette)
+  { min: 100, color: "#0e7c86", label: "$100 to $149" }, // teal
+  { min: 50, color: "#5fb3ba", label: "$50 to $99" },
+  { min: 0.01, color: "#bfe3e6", label: "Under $50" },
 ];
-const NONE_COLOR = "#e3e6ea";
+const NONE_COLOR = "#eef1f4";
 
 const state = { summary: null, zips: null, layers: {}, map: null };
 
@@ -62,7 +62,8 @@ async function leafletReady() {
 
 async function drawMap() {
   await leafletReady();
-  const map = L.map("map", { scrollWheelZoom: false }).setView([38.5, -96], 4);
+  const map = L.map("map", { scrollWheelZoom: false });
+  map.fitBounds([[24.5, -124.8], [49.4, -66.9]]); // the lower 48 states
   state.map = map;
   L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
@@ -73,7 +74,7 @@ async function drawMap() {
   L.geoJSON(shapes, {
     style: (f) => {
       const c = state.summary.counties[f.id];
-      return { fillColor: c ? colorFor(c[2]) : NONE_COLOR, fillOpacity: 0.75, color: "#ffffff", weight: 0.6 };
+      return { fillColor: c ? colorFor(c[2]) : NONE_COLOR, fillOpacity: 0.8, color: "#ffffff", weight: 0.6 };
     },
     onEachFeature: (f, layer) => {
       state.layers[f.id] = layer;
@@ -92,7 +93,7 @@ function focusCounty(fips) {
   const layer = state.layers[fips];
   if (!layer || !state.map) return;
   state.map.fitBounds(layer.getBounds(), { maxZoom: 7, padding: [20, 20] });
-  layer.setStyle({ weight: 3, color: "#1a1a1a" });
+  layer.setStyle({ weight: 4, color: "#f2b705" }); // yellow outline, the site's accent color
   setTimeout(() => layer.setStyle({ weight: 0.6, color: "#ffffff" }), 4000);
 }
 
@@ -139,7 +140,7 @@ async function showCounty(fips, { zoom = true } = {}) {
       The highest filed amount is <strong class="big">${money(c.max)}</strong> a month.
     </div>
     <ul class="gb-plans">${first}</ul>
-    ${n > SHOW_FIRST ? `<button class="gb-more" type="button">Show all ${n} plans</button>` : ""}`;
+    ${n > SHOW_FIRST ? `<button class="btn btn--secondary gb-more" type="button">Show all ${n} plans</button>` : ""}`;
   const more = detail.querySelector(".gb-more");
   if (more) {
     more.addEventListener("click", () => {
