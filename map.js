@@ -103,12 +103,21 @@ async function getJSON(path) {
 // shows that state's COUNTIES plus dots for its biggest cities. "Whole U.S." zooms back out.
 const US_BOUNDS = [[24.5, -124.8], [49.4, -66.9]]; // the lower 48 states
 
+// Leave room for the floating filter card (computers) so it doesn't hide part of the map
+function fitPad() {
+  const card = document.querySelector("#zip-form");
+  const wide = !window.matchMedia("(max-width: 760px)").matches;
+  const left = wide && card && !card.classList.contains("is-collapsed") ? card.offsetWidth + 24 : 20;
+  return { paddingTopLeft: [left, 20], paddingBottomRight: [20, 20] };
+}
+
 function drawLegend() {
   const m = MODES[state.mode];
   $("#legend").innerHTML =
     `<strong>${m.legend}</strong> ` +
     m.bins.map((b) => `<span><span class="sw" style="background:${b.color}"></span>${b.label}</span>`).join("") +
-    `<span><span class="sw" style="background:${NONE_COLOR}"></span>None found</span>`;
+    `<span><span class="sw" style="background:${NONE_COLOR}"></span>None found</span>` +
+    `<span><span class="dot"></span>Major city</span>`;
 }
 
 function countyTip(fips) {
@@ -174,8 +183,9 @@ async function leafletReady() {
 
 async function drawMap() {
   await leafletReady();
-  const map = L.map("map", { minZoom: 3, maxZoom: 11, zoomSnap: 0.5 });
-  map.fitBounds(US_BOUNDS);
+  const map = L.map("map", { minZoom: 3, maxZoom: 11, zoomSnap: 0.5, zoomControl: false });
+  L.control.zoom({ position: "topright" }).addTo(map); // the filter card sits top-left
+  map.fitBounds(US_BOUNDS, fitPad());
   state.map = map;
   // OpenStreetMap's free tiles: no account or key needed. Credit is required (bottom-right).
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -185,7 +195,7 @@ async function drawMap() {
 
   // "Whole U.S." button under the + / - buttons
   const Home = L.Control.extend({
-    options: { position: "topleft" },
+    options: { position: "topright" },
     onAdd() {
       const btn = L.DomUtil.create("button", "gb-home");
       btn.type = "button";
@@ -232,7 +242,7 @@ function showUS() {
   clearStateDetail();
   state.stateFips = null;
   recolor();
-  state.map.fitBounds(US_BOUNDS);
+  state.map.fitBounds(US_BOUNDS, fitPad());
 }
 
 // Zoom into one state: draw its counties and its biggest cities.
@@ -263,7 +273,7 @@ function showState(st, { fit = true } = {}) {
     ).addTo(state.map);
     recolor();
   }
-  if (fit) state.map.fitBounds(state.stateLayers[st].getBounds(), { padding: [20, 20] });
+  if (fit) state.map.fitBounds(state.stateLayers[st].getBounds(), fitPad());
 }
 
 function focusCounty(fips) {
@@ -271,7 +281,7 @@ function focusCounty(fips) {
   showState(fips.slice(0, 2), { fit: false });
   const layer = state.layers[fips];
   if (!layer) return;
-  state.map.fitBounds(state.stateLayers[fips.slice(0, 2)].getBounds(), { padding: [20, 20] });
+  state.map.fitBounds(state.stateLayers[fips.slice(0, 2)].getBounds(), fitPad());
   layer.setStyle({ weight: 4, color: "#f2b705" }); // yellow outline, the site's accent color
   layer.bringToFront();
   setTimeout(() => layer.setStyle({ weight: 0.8, color: "#ffffff" }), 5000);
@@ -572,6 +582,15 @@ function applyFilters() {
 }
 
 // Phones: the filters open as a sheet from the bottom of the screen
+const isPhone = () => window.matchMedia("(max-width: 760px)").matches;
+// Computers: the button folds the filters away so the whole map shows
+function toggleFilters() {
+  if (isPhone()) return openSheet(true);
+  const card = $("#zip-form");
+  const collapsed = card.classList.toggle("is-collapsed");
+  $("#filters-open").setAttribute("aria-expanded", !collapsed);
+  $(".gb-filters-btn__label").textContent = collapsed ? "Show filters" : "Hide filters";
+}
 function openSheet(open) {
   $("#filter-body").classList.toggle("is-open", open);
   $("#filters-open").setAttribute("aria-expanded", open);
@@ -619,7 +638,8 @@ async function start() {
   $("#has-va").addEventListener("change", (e) => { state.va = e.target.checked; applyFilters(); });
   document.querySelectorAll(".gb-need input").forEach((box) =>
     box.addEventListener("change", () => { state.need[box.value] = box.checked; applyFilters(); }));
-  $("#filters-open").addEventListener("click", () => openSheet(true));
+  $("#filters-open").addEventListener("click", toggleFilters);
+  if (isPhone()) $(".gb-filters-btn__label").textContent = "Filters";
   $("#filters-close").addEventListener("click", () => openSheet(false));
   $("#filters-done").addEventListener("click", () => {
     openSheet(false);
