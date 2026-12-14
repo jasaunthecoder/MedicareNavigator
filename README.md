@@ -11,7 +11,7 @@ By **Jasaun Knight**: former Medicare agent moving into tech as a developer and 
 Two reasons:
 
 1. **To move into tech.** I wanted a real project that shows I can build a website, work with messy public data and ship something people can use.
-2. **To start a side business.** The site is built to bring in people looking for Medicare help, so it can generate leads for insurance agencies.
+2. **To build something real.** Not just a class exercise, but a real site that could bring in clients.
 
 I picked the topic from my time selling Medicare, when people asked the same two questions every day:
 
