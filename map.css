@@ -308,3 +308,5 @@
   .gb-search.more-open .gb-more-filters { grid-column: 2; grid-row: 1 / span 3; }
   .gb-search.more-open .gb-chips label { padding: 5px 10px; }
 }
+.gb-explainer { flex-basis: 100%; margin: 2px 0 0; font-size: 1rem; color: var(--text-soft); }
+.gb-explainer a { font-weight: 700; color: var(--teal); }
