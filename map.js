@@ -54,7 +54,14 @@ function drawLegend() {
     `<span><span class="sw" style="background:${NONE_COLOR}"></span>None found</span>`;
 }
 
+// Wait until the Leaflet library has loaded (some preview tools load scripts out of order).
+async function leafletReady() {
+  for (let i = 0; i < 100 && typeof window.L === "undefined"; i++) await new Promise((r) => setTimeout(r, 100));
+  if (typeof window.L === "undefined") throw new Error("Leaflet did not load");
+}
+
 async function drawMap() {
+  await leafletReady();
   const map = L.map("map", { scrollWheelZoom: false }).setView([38.5, -96], 4);
   state.map = map;
   L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
@@ -84,7 +91,7 @@ async function drawMap() {
 function focusCounty(fips) {
   const layer = state.layers[fips];
   if (!layer || !state.map) return;
-  state.map.fitBounds(layer.getBounds(), { maxZoom: 9, padding: [20, 20] });
+  state.map.fitBounds(layer.getBounds(), { maxZoom: 7, padding: [20, 20] });
   layer.setStyle({ weight: 3, color: "#1a1a1a" });
   setTimeout(() => layer.setStyle({ weight: 0.6, color: "#ffffff" }), 4000);
 }
@@ -199,7 +206,11 @@ async function start() {
 
   // Let people share a link like map.html?zip=32601
   const shared = new URLSearchParams(location.search).get("zip");
-  await drawMap();
+  try {
+    await drawMap();
+  } catch (e) {
+    console.error(e); // the ZIP search still works without the map
+  }
   if (shared) {
     $("#zip-input").value = shared;
     searchZip(shared);
