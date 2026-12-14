@@ -181,13 +181,14 @@ async function leafletReady() {
   if (typeof window.L === "undefined") throw new Error("Leaflet did not load");
 }
 
-// Computers: make the map fill the rest of the screen, so the map, filters and legend all show
-// without scrolling (at least 460px tall).
+// Computers: make the map as tall as the screen below the menu bar (at least 400px).
 function sizeMap() {
   const el = document.getElementById("map");
   if (window.matchMedia("(max-width: 760px)").matches) { el.style.height = ""; return; }
-  const top = el.getBoundingClientRect().top + window.scrollY;
-  el.style.height = Math.max(400, window.innerHeight - top - 12) + "px";
+  // Fill the window below the sticky menu bar, so when you scroll to the map it fits exactly
+  const header = document.querySelector(".site-header");
+  const menu = header ? header.offsetHeight : 76;
+  el.style.height = Math.max(400, window.innerHeight - menu - 24) + "px";
   if (state.map) state.map.invalidateSize();
 }
 window.addEventListener("resize", sizeMap);
