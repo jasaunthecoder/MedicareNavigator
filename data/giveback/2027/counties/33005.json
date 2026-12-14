@@ -1,1 +1,1 @@
-{"fips":"33005","county":"Cheshire","state":"NH","givebackMax":40.0,"foodMax":0,"giveback":[{"name":"HumanaChoice Giveback H5216-138 (PPO)","company":"Humana","id":"H5216-138-0","type":"Local PPO","amount":40.0}],"dsnp":[],"csnpFoodMax":0,"csnp":[]}
+{"fips":"33005","county":"Cheshire","state":"NH","givebackMax":40.0,"foodMax":0,"giveback":[{"name":"HumanaChoice Giveback H5216-138 (PPO)","company":"Humana","id":"H5216-138-0","type":"Local PPO","amount":40.0,"extras":{"dental":true,"vision":"$100 a year","hearing":true}}],"dsnp":[],"csnpFoodMax":0,"csnp":[]}

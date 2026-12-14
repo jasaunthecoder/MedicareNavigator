@@ -1,1 +1,1 @@
-{"fips":"41017","county":"Deschutes","state":"OR","givebackMax":0,"foodMax":0,"giveback":[],"dsnp":[{"name":"PacificSource Oregon Dual Rx (HMO D-SNP)","company":"PacificSource Medicare","id":"H3864-043-0","type":"HMO","snp":"Dual-Eligible"}],"csnpFoodMax":0,"csnp":[]}
+{"fips":"41017","county":"Deschutes","state":"OR","givebackMax":0,"foodMax":0,"giveback":[],"dsnp":[{"name":"PacificSource Oregon Dual Rx (HMO D-SNP)","company":"PacificSource Medicare","id":"H3864-043-0","type":"HMO","snp":"Dual-Eligible","extras":{"vision":"$95 every 2 years"}}],"csnpFoodMax":0,"csnp":[]}
