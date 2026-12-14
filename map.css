@@ -327,3 +327,31 @@
 @media (min-width: 761px) { .gb-more-filters .gb-need { gap: 0 10px; } .gb-more-filters .gb-need label { font-size: 0.93rem; gap: 6px; } }
 /* When the page glides to the plan list, stop just below the sticky menu bar */
 #results { scroll-margin-top: 96px; }
+
+/* Medicaid food card form (a real pop-up the person can close with X, a click outside, or Esc) */
+.gb-lead { max-width: 460px; width: calc(100% - 32px); border: 0; border-radius: var(--radius); padding: 24px 26px 18px;
+  box-shadow: 0 24px 60px rgba(11, 37, 69, 0.35); max-height: calc(100vh - 32px); overflow-y: auto; }
+.gb-lead::backdrop { background: rgba(11, 37, 69, 0.55); }
+.gb-lead h2 { margin: 0 40px 8px 0; font-size: 1.45rem; }
+.gb-lead p { font-size: 1.05rem; margin: 0 0 12px; }
+.gb-lead__x { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; border-radius: 50%;
+  background: #eef1f4; color: var(--navy); font-size: 1.8rem; line-height: 1; cursor: pointer; }
+.gb-lead__x:hover, .gb-lead__x:focus-visible { background: #dfe5ea; }
+.gb-lead__call { display: block; text-align: center; }
+.gb-lead__or { text-align: center; font-weight: 700; color: var(--navy); margin: 12px 0 6px !important; }
+.gb-lead form { display: grid; gap: 4px; }
+.gb-lead label { font-weight: 600; font-size: 0.95rem; color: var(--navy); }
+.gb-lead input[type="text"], .gb-lead input[type="tel"] { font: inherit; padding: 8px 10px; border: 2px solid #9aa7b2; border-radius: 8px; margin-bottom: 4px; }
+.gb-lead__consent { display: flex; gap: 8px; align-items: flex-start; font-weight: 400 !important; font-size: 0.8rem !important; color: var(--text-soft) !important; margin: 6px 0; }
+.gb-lead__consent input { width: 20px; height: 20px; flex: none; margin-top: 2px; }
+.gb-lead form .btn { width: 100%; margin-top: 4px; }
+.gb-lead__msg { font-size: 0.95rem !important; color: #8a1c1c; margin: 6px 0 0 !important; }
+.gb-lead__small { font-size: 0.8rem !important; color: var(--text-soft); margin-top: 10px !important; }
+.gb-lead { padding: 18px 22px 12px; max-width: 520px; }
+.gb-lead h2 { font-size: 1.35rem; margin-bottom: 6px; }
+.gb-lead p { margin-bottom: 8px; }
+.gb-lead__or { margin: 8px 0 4px !important; }
+.gb-lead__fields { display: grid; grid-template-columns: 1fr 1fr 90px; gap: 8px; }
+.gb-lead__fields input { width: 100%; box-sizing: border-box; }
+.gb-lead__small { margin: 8px 0 0 !important; }
+@media (max-width: 480px) { .gb-lead__fields { grid-template-columns: 1fr 1fr; } .gb-lead__fields > div:last-child { grid-column: 1 / -1; } }

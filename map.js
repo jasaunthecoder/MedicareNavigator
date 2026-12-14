@@ -5,6 +5,9 @@
 //   "dsnp" (Medicare + Medicaid): Dual Special Needs Plans and their food card amounts
 
 const PLAN_YEAR = 2027;
+// Where the Medicaid lead form sends its answers. Paste a Formspree (or similar) form address here,
+// like "https://formspree.io/f/abcdwxyz". Left empty, the form shows a "not connected yet" note.
+const LEAD_FORM_ENDPOINT = "";
 const SHOW_FIRST = 8; // plans shown before the "Show all" button
 
 // Where the data files live. Normally right next to this page. When the page is opened through
@@ -420,6 +423,10 @@ async function showCounty(fips, { zoom = true, scroll = false } = {}) {
     : "";
   const card = giveback ? givebackCard : dsnpCard;
   const foodMax = chronic ? c.csnpFoodMax : c.foodMax;
+  if (state.mode === "dsnp" && state.leadPending && foodMax) {
+    state.leadPending = false;
+    openLeadForm(fips, foodMax);
+  }
   const n = list.length;
   if (!n) {
     detail.innerHTML = `${appliedChips()}${needNote}<div class="gb-summary gb-error">No plans here matched everything you checked.
@@ -543,6 +550,55 @@ function fitCallout(fips, max) {
     </div>`;
 }
 
+// ---------- Medicaid lead form ----------
+// Opens after someone picks "Medicaid: Yes" (only once per visit). Never opens just from loading a link.
+function openLeadForm(fips, max) {
+  const dlg = $("#lead-dialog");
+  if (state.leadShown || !dlg || typeof dlg.showModal !== "function") return;
+  state.leadShown = true;
+  // Careful wording: "could" and "up to", never a promised amount.
+  $("#lead-text").innerHTML = `Plans for people with Medicaid in <strong>${esc(nameOf(fips))}</strong> offer food cards of
+    <strong>up to about ${money(max)} a month</strong> for ${PLAN_YEAR}.`;
+  if (state.zip) $("#lead-zip").value = state.zip;
+  $("#lead-msg").textContent = "";
+  dlg.showModal();
+}
+function wireLeadForm() {
+  const dlg = $("#lead-dialog");
+  $("#lead-x").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => {
+    const r = dlg.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dlg.close();
+  });
+  $("#lead-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target, msg = $("#lead-msg");
+    const phone = f.phone.value.replace(/\D/g, "");
+    if (!f.first_name.value.trim() || phone.length < 10 || !/^\d{5}$/.test(f.zip.value) || !f.consent.checked) {
+      msg.textContent = "Please fill in your first name, a 10-digit phone number, your ZIP code, and check the box.";
+      return;
+    }
+    if (!LEAD_FORM_ENDPOINT) {
+      msg.textContent = "Preview only: this form isn't connected yet. Please call 1-855-799-2538.";
+      return;
+    }
+    msg.textContent = "Sending…";
+    try {
+      const res = await fetch(LEAD_FORM_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({ first_name: f.first_name.value.trim(), phone, zip: f.zip.value, consent: true,
+          source: "giveback-map medicaid", county: state.fips ? nameOf(state.fips) : "" }),
+      });
+      if (!res.ok) throw new Error(res.status);
+      f.hidden = true;
+      $(".gb-lead__or").textContent = "Thanks! A licensed representative will call you soon.";
+    } catch {
+      msg.textContent = "Sorry, that didn't go through. Please call 1-855-799-2538.";
+    }
+  });
+}
+
 // ---------- filters ----------
 const MEDS_WORDS = { 0: "No prescriptions", 1: "1–4 prescriptions", 5: "5–9 prescriptions", 10: "10+ prescriptions" };
 
@@ -659,9 +715,14 @@ async function start() {
     e.preventDefault();
     searchZip($("#zip-input").value.trim(), { scroll: true });
   });
+  wireLeadForm();
   // Every filter updates the map and the list right away
   document.querySelectorAll('input[name="medicaid"]').forEach((r) =>
-    r.addEventListener("change", () => { state.medicaid = r.value === "yes"; applyFilters(); }));
+    r.addEventListener("change", () => {
+      state.medicaid = r.value === "yes";
+      state.leadPending = state.medicaid; // offer the food card form once a county is showing
+      applyFilters();
+    }));
   document.querySelectorAll('input[name="meds"]').forEach((r) =>
     r.addEventListener("change", () => { state.meds = r.value; applyFilters(); }));
   $("#has-chronic").addEventListener("change", (e) => { state.chronic = e.target.checked; applyFilters(); });
