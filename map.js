@@ -273,7 +273,7 @@ function showState(st, { fit = true } = {}) {
       onEachFeature: (f, layer) => {
         state.layers[f.id] = layer;
         layer.bindTooltip(countyTip(f.id), { sticky: true });
-        layer.on("click", () => showCounty(f.id, { zoom: false }));
+        layer.on("click", () => showCounty(f.id, { zoom: false, scroll: true }));
       },
     }).addTo(state.map);
     // City dots (state abbreviation is the 2nd item; match it to this state's name)
@@ -374,7 +374,13 @@ function dsnpCard(p) {
     </li>`;
 }
 
-async function showCounty(fips, { zoom = true } = {}) {
+// After a click or search, glide down to the plan list so people see their plans right away
+function scrollToResults() {
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  $("#results").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+}
+
+async function showCounty(fips, { zoom = true, scroll = false } = {}) {
   state.fips = fips;
   const box = $("#results");
   let detail = box.querySelector(".gb-detail");
@@ -441,6 +447,7 @@ async function showCounty(fips, { zoom = true } = {}) {
     <ul class="gb-plans">${list.slice(0, SHOW_FIRST).map(card).join("")}</ul>
     ${n > SHOW_FIRST ? `<button class="btn btn--secondary gb-more" type="button">Show all ${n} plans</button>` : ""}`;
   $("#callbar").hidden = false;
+  if (scroll) scrollToResults();
   wireChips(detail);
   const more = detail.querySelector(".gb-more");
   if (more) {
@@ -451,7 +458,7 @@ async function showCounty(fips, { zoom = true } = {}) {
   }
 }
 
-function searchZip(zip) {
+function searchZip(zip, { scroll = false } = {}) {
   const box = $("#results");
   if (!/^\d{5}$/.test(zip)) {
     box.innerHTML = '<div class="gb-summary gb-error">Please type a 5-number ZIP code, like 32601.</div>';
@@ -466,7 +473,7 @@ function searchZip(zip) {
   state.zip = zip;
   if (counties.length === 1) {
     box.innerHTML = '<div class="gb-detail"></div>';
-    showCounty(counties[0]);
+    showCounty(counties[0], { scroll });
     return;
   }
   // ZIP crosses county lines: let the person pick.
@@ -477,7 +484,7 @@ function searchZip(zip) {
       .join("")}</div>
     <div class="gb-detail"></div>`;
   box.querySelectorAll(".gb-county-pick button").forEach((b) => b.addEventListener("click", () => showCounty(b.dataset.fips)));
-  showCounty(counties[0]);
+  showCounty(counties[0], { scroll });
 }
 
 // ---------- prescriptions ----------
@@ -650,7 +657,7 @@ async function start() {
 
   $("#zip-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    searchZip($("#zip-input").value.trim());
+    searchZip($("#zip-input").value.trim(), { scroll: true });
   });
   // Every filter updates the map and the list right away
   document.querySelectorAll('input[name="medicaid"]').forEach((r) =>
