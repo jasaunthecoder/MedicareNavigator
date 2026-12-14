@@ -266,6 +266,35 @@
 
     <!-- Pop-up for people with no prescriptions (a real dialog, not a browser alert, so it's readable and accessible) -->
     <!-- Slim call bar that stays at the bottom of the screen once someone looks at plans -->
+    <!-- Medicaid lead form. Opens once after someone turns on "Medicaid: Yes" and a county is showing.
+         Closes with the X, a click outside it, or Esc. -->
+    <dialog id="lead-dialog" class="gb-lead" aria-labelledby="lead-title">
+        <button type="button" class="gb-lead__x" id="lead-x" aria-label="Close">&times;</button>
+        <h2 id="lead-title">You could qualify for a food card</h2>
+        <p id="lead-text"></p>
+        <a class="btn btn--call gb-lead__call" href="tel:+18557992538"><span>Call now: 1-855-799-2538</span></a>
+        <p class="gb-lead__or">or have a licensed representative call you</p>
+        <form id="lead-form" novalidate>
+            <div class="gb-lead__fields">
+                <div><label for="lead-name">First name</label>
+                    <input id="lead-name" name="first_name" type="text" autocomplete="given-name" required /></div>
+                <div><label for="lead-phone">Phone</label>
+                    <input id="lead-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required /></div>
+                <div><label for="lead-zip">ZIP</label>
+                    <input id="lead-zip" name="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" required /></div>
+            </div>
+            <label class="gb-lead__consent"><input id="lead-consent" name="consent" type="checkbox" required />
+                <span>I agree that Medicare Navigator and its licensed insurance agents may call or text me at this
+                number about Medicare Advantage, Medicare Supplement and Part D plans, including with automated
+                technology. Consent isn't required to buy a plan. This is a solicitation for insurance.</span></label>
+            <!-- Have your FMO/compliance team review the wording above before launch. -->
+            <button class="btn btn--search" type="submit">Have a representative call me</button>
+            <p class="gb-lead__msg" id="lead-msg" role="status"></p>
+        </form>
+        <p class="gb-lead__small">Benefits vary by plan and area. Food cards are for people who meet the plan's
+            rules and are often shared with other items like over-the-counter products.</p>
+    </dialog>
+
     <div class="gb-callbar" id="callbar" hidden>
         <span>Speak to a licensed representative now.</span>
         <a class="btn btn--call" href="tel:+18557992538">Call 1-855-799-2538</a>
