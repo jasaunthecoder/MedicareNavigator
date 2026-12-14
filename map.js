@@ -656,6 +656,8 @@ async function start() {
   $("#more-btn").addEventListener("click", () => {
     const open = $("#more-filters").classList.toggle("is-open");
     $("#more-btn").setAttribute("aria-expanded", open);
+    $("#zip-form").classList.toggle("more-open", open);
+    $("#more-btn").firstChild.textContent = open ? "Fewer filters " : "More filters: chronic condition, VA, dental, eyewear, hearing ";
   });
   if (state.chronic || state.va || Object.values(state.need).some(Boolean)) $("#more-btn").click();
   if (isPhone()) $(".gb-filters-btn__label").textContent = "Filters";
