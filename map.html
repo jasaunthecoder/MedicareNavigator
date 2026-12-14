@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part B Giveback &amp; Food Card Map | Find Plans by ZIP Code | Medicare Navigator</title>
+    <meta name="description"
+        content="Type your ZIP code to see Medicare Advantage plans in your county with a Part B giveback or a food card, and how much each plan filed." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <!-- Leaflet: the free library that draws the interactive map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <!-- Same stylesheet as the homepage, so the header, buttons and footer match. map.css only adds map pieces. -->
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="map.css" />
+</head>
+
+<body>
+    <a class="skip-link" href="#main">Skip to main content</a>
+
+    <!-- TOP BAR: phone + hours (kept from the original design, simplified) -->
+    <div class="top-bar">
+        <div class="container top-bar__inner">
+            <span class="top-bar__label">Speak with a licensed insurance agent</span>
+            <a class="top-bar__phone" href="tel:+18557992538">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" />
+                </svg>
+                1-855-799-2538
+            </a>
+            <span class="top-bar__hours">Mon–Fri, 9 a.m.–6 p.m. ET</span>
+        </div>
+    </div>
+
+    <!-- HEADER + NAV -->
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a class="brand" href="index.html">
+                <img src="images/logo.png" alt="Medicare Navigator" width="260" height="49" />
+            </a>
+
+            <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open menu" />
+            <label for="nav-toggle" class="nav-toggle__btn" aria-hidden="true">
+                <span></span><span></span><span></span>
+            </label>
+
+            <!-- Menu wording is keyword-targeted: each item is a planned page/article from Jasaun's keyword research. Keep it as written. -->
+            <nav class="main-nav" aria-label="Main">
+                <ul>
+                    <li class="has-sub">
+                        <a href="map.html" aria-current="page">Part B Giveback Map</a>
+                        <ul class="sub">
+                            <li><a href="what-is-a-part-b-giveback.html">What is a Part B giveback?</a></li>
+                            <li><a href="#">Giveback Companies</a></li>
+                            <li><a href="how-much-can-you-get-back.html">How much can you get back?</a></li>
+                        </ul>
+                    </li>
+                    <li class="has-sub">
+                        <a href="what-is-a-food-card.html">Food Card</a>
+                        <ul class="sub">
+                            <li><a href="what-is-a-food-card.html">What is a food card?</a></li>
+                            <li><a href="food-card-plans.html">Food Card Plans</a></li>
+                            <li><a href="food-card-eligibility.html">Eligibility</a></li>
+                        </ul>
+                    </li>
+                    <li class="has-sub">
+                        <a href="#">Medicare</a>
+                        <ul class="sub">
+                            <li><a href="#">What is medicare</a></li>
+                            <li><a href="#">Original Medicare</a></li>
+                            <li><a href="medicare-advantage.html">Medicare Advantage</a></li>
+                            <li><a href="#">Medicare Parts A B C D explained</a></li>
+                            <li><a href="#">Enrollment Periods</a></li>
+                        </ul>
+                    </li>
+                    <li class="has-sub">
+                        <a href="compare-medicare-supplement-plans.html">Medicare Supplement Plans</a>
+                        <ul class="sub">
+                            <li><a href="compare-medicare-supplement-plans.html">Compare Medicare Supplement Plans</a></li>
+                            <li><a href="medicare-supplement-eligibility.html">Eligibility</a></li>
+                            <li><a href="#">Enrollment Periods</a></li>
+                            <li><a href="#">Medicare Parts A B C D Explained</a></li>
+                            <li><a href="#">Supplement Companies</a></li>
+                        </ul>
+                    </li>
+                    <li class="has-sub"><a href="index.html#faq">FAQ</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main">
+        <section class="gb-intro">
+            <div class="container gb-intro__row">
+                <h1>Part B Giveback &amp; Food Card Map</h1>
+                <p class="eyebrow">Free tool · Plan year <span class="js-year">2027</span></p>
+                <p class="gb-explainer">A Part B giveback is when a Medicare Advantage plan pays part of your Part B
+                    premium, which can mean more money in your Social Security check each month.
+                    <a href="what-is-a-part-b-giveback.html">What is a Part B giveback?</a></p>
+            </div>
+        </section>
+
+        <section class="gb-map-section" aria-label="Map of counties colored by the highest giveback amount">
+            <div class="container">
+                <div class="gb-map-wrap">
+                    <div id="map"></div>
+
+                    <!-- Frosted glass search card over the map, same style as the homepage plan search -->
+                    <!-- Filter panel: beside the map on computers, a slide-up sheet on phones.
+                         Every change updates the map and the plan list right away. -->
+                    <form class="plan-search gb-search" id="zip-form" role="search" aria-label="Find plans by ZIP code">
+                        <label class="gb-search__label" for="zip-input">Your ZIP code</label>
+                        <div class="plan-search__row">
+                            <input id="zip-input" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}"
+                                maxlength="5" placeholder="Enter your ZIP" autocomplete="postal-code"
+                                aria-describedby="zip-help" />
+                            <button class="btn btn--search" type="submit">Search</button>
+                        </div>
+                        <p id="zip-help" class="plan-search__hint">5 numbers, like 32601. Or tap a state on the map.</p>
+                        <button type="button" class="gb-filters-btn" id="filters-open" aria-controls="filter-body" aria-expanded="true">
+                            <span class="gb-filters-btn__label">Hide filters</span> <span id="filters-count"></span></button>
+
+                        <div class="gb-filter-body" id="filter-body">
+                            <div class="gb-sheet-head">
+                                <strong>Filters</strong>
+                                <button type="button" class="gb-sheet-x" id="filters-close" aria-label="Close filters">&times;</button>
+                            </div>
+
+                            <fieldset class="gb-group">
+                                <legend>Do you have Medicaid too?</legend>
+                                <div class="gb-seg">
+                                    <input type="radio" id="medicaid-no" name="medicaid" value="no" checked />
+                                    <label for="medicaid-no">No</label>
+                                    <input type="radio" id="medicaid-yes" name="medicaid" value="yes" />
+                                    <label for="medicaid-yes">Yes</label>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="gb-group" id="meds-row">
+                                <legend>How many prescriptions do you take?</legend>
+                                <div class="gb-chips">
+                                    <input type="radio" id="meds-0" name="meds" value="0" /><label for="meds-0">None</label>
+                                    <input type="radio" id="meds-1" name="meds" value="1" /><label for="meds-1">1&ndash;4</label>
+                                    <input type="radio" id="meds-5" name="meds" value="5" /><label for="meds-5">5&ndash;9</label>
+                                    <input type="radio" id="meds-10" name="meds" value="10" /><label for="meds-10">10+</label>
+                                </div>
+                            </fieldset>
+
+                            <button type="button" class="gb-more-btn" id="more-btn" aria-expanded="false" aria-controls="more-filters">
+                                <span class="gb-more-btn__row"><span class="gb-more-btn__main">Show more filters</span>
+                                    <span class="gb-more-btn__count" id="more-count"></span>
+                                    <svg class="gb-more-btn__chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></span>
+                                <small>Chronic condition, VA or TRICARE, dental, eyewear, hearing aids</small></button>
+                            <div class="gb-more-filters" id="more-filters">
+                            <fieldset class="gb-group gb-checks">
+                                <legend>Any of these apply? (optional)</legend>
+                                <label title="Like diabetes, heart failure or COPD"><input type="checkbox" id="has-chronic" /> I have a chronic condition</label>
+                                <label id="va-row"><input type="checkbox" id="has-va" /> I have VA or TRICARE</label>
+                            </fieldset>
+
+                            <fieldset class="gb-group gb-checks gb-need">
+                                <legend>Must include (optional)</legend>
+                                <label><input type="checkbox" id="need-dental" value="dental" /> Dental</label>
+                                <label><input type="checkbox" id="need-vision" value="vision" /> Eyewear</label>
+                                <label><input type="checkbox" id="need-hearing" value="hearing" /> Hearing aids</label>
+                            </fieldset>
+
+                            </div>
+
+                            <div class="gb-sheet-foot">
+                                <button type="button" class="btn btn--search" id="filters-done">Show results</button>
+                            </div>
+                        </div>
+                    </form>
+                    <div class="gb-legend" id="legend"></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="container gb-lead-below">
+            <p class="lead">Some Medicare Advantage plans pay part of your Part B premium for you. That can mean
+                more money in your Social Security check each month. Have a chronic condition or Medicaid too?
+                Pick that filter to see plans with a food card instead. Type your ZIP code to see the plans near you.</p>
+        </div>
+
+        <section id="results" class="gb-results container" aria-live="polite"></section>
+
+        <section class="gb-notes">
+            <div class="container">
+                <h2>Good to know</h2>
+                <ul>
+                    <li><strong>Benefits vary by plan and area.</strong> Amounts shown are what each plan filed with
+                        Medicare for plan year <span class="js-year">2027</span>. They can change, and a plan can only
+                        give back up to your Part B premium.</li>
+                    <li>A ZIP code can cross county lines. If yours does, pick your county.</li>
+                    <li>Some plans only cover part of a county. Those are marked "Covers part of this county".</li>
+                    <li>Plans marked "Special Needs Plan" are only for people who qualify, such as people with certain
+                        health conditions or who also have Medicaid.</li>
+                    <li>To get a giveback you must be enrolled in the plan and keep paying your Part B premium. The
+                        money usually shows up as a smaller deduction from your Social Security check.</li>
+                    <li><strong>If you have Medicaid too,</strong> your state usually pays your Part B premium, so a
+                        giveback doesn't add money for you. Dual Special Needs Plans (D-SNPs) are built for you
+                        instead, and many come with a food card.</li>
+                    <li><strong>If you have a chronic condition</strong> like diabetes, heart failure, COPD or
+                        end-stage kidney disease, a Chronic Condition Special Needs Plan (C-SNP) may fit. A licensed
+                        representative can check whether your condition qualifies.</li>
+                    <li><strong>If you have VA or TRICARE,</strong> joining a Medicare Advantage plan doesn't take
+                        those benefits away. TRICARE For Life needs you to keep Part B, so a giveback can lower what
+                        you pay for it. Plans with no drug coverage are made for people who get prescriptions from VA or
+                        TRICARE.</li>
+                    <li><strong>Dental, eyewear and hearing aid amounts</strong> are the most a plan pays toward them,
+                        as filed with Medicare. Many plans also have copays or limits on how often you can use them.</li>
+                    <li>Food cards are a special extra benefit. You usually need to qualify, often by having a
+                        long-term health condition like diabetes or heart disease. Many plans put food on one card
+                        together with other items, like over-the-counter health products, so the amount is shared.</li>
+                </ul>
+                <p class="gb-source">Data: Centers for Medicare &amp; Medicaid Services (CMS) Plan Benefit Package
+                    files, plan year <span class="js-year">2027</span>. Updated <span id="as-of">soon</span>. ZIP code
+                    areas from the U.S. Census Bureau (2020). This map lists plans from public CMS data; we may not
+                    offer every plan shown.</p>
+            </div>
+        </section>
+
+        <!-- FINAL CTA (same as homepage) -->
+        <section class="cta-band">
+            <div class="container cta-band__inner">
+                <div>
+                    <h2>Want help picking a giveback plan?</h2>
+                    <p>A licensed agent can check your doctors and prescriptions. There's no cost and no obligation.</p>
+                </div>
+                <a class="btn btn--call btn--light" href="tel:+18557992538"><span>Call 1-855-799-2538</span></a>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER + COMPLIANCE (same as homepage) -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer__top">
+                <img src="images/logo.png" alt="Medicare Navigator" width="200" height="38" class="footer__logo" />
+                <ul class="footer__links">
+                    <li><a href="#">About Us</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Terms of Use</a></li>
+                    <li><a href="#">Contact</a></li>
+                </ul>
+            </div>
+
+            <!-- Replace the bracketed placeholders with the agency's real details before launch,
+                 and confirm the exact disclaimer wording with the agency's FMO/compliance team. -->
+            <div class="disclaimer">
+                <p><strong>We do not offer every plan available in your area.</strong> Currently we represent
+                    [#] organizations which offer [#] products in your area. Please contact Medicare.gov or
+                    1-800-MEDICARE to get information on all of your options.</p>
+                <p>Medicare Navigator is an independent insurance agency and is not connected with or endorsed by
+                    the U.S. government or the federal Medicare program. [Agency legal name], [Agency license
+                    number(s)].</p>
+                <p>&copy; 2026 Medicare Navigator. Design by Jasaun Knight.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Pop-up for people with no prescriptions (a real dialog, not a browser alert, so it's readable and accessible) -->
+    <!-- Slim call bar that stays at the bottom of the screen once someone looks at plans -->
+    <!-- Medicaid lead form. Opens once after someone turns on "Medicaid: Yes" and a county is showing.
+         Closes with the X, a click outside it, or Esc. -->
+    <dialog id="lead-dialog" class="gb-lead" aria-labelledby="lead-title">
+        <button type="button" class="gb-lead__x" id="lead-x" aria-label="Close">&times;</button>
+        <div class="gb-lead__pitch">
+        <h2 id="lead-title">You could qualify for a food card</h2>
+        <p id="lead-text"></p>
+        <a class="btn btn--call gb-lead__call" href="tel:+18557992538"><span>Call now: 1-855-799-2538</span></a>
+        <p class="gb-lead__small" id="lead-small"></p>
+        </div>
+        <div class="gb-lead__formcol">
+        <p class="gb-lead__or">Or have a licensed representative call you:</p>
+        <form id="lead-form" novalidate>
+            <div class="gb-lead__fields">
+                <div><label for="lead-name">First name</label>
+                    <input id="lead-name" name="first_name" type="text" autocomplete="given-name" required /></div>
+                <div><label for="lead-phone">Phone</label>
+                    <input id="lead-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" required /></div>
+                <div><label for="lead-zip">ZIP</label>
+                    <input id="lead-zip" name="zip" type="text" inputmode="numeric" maxlength="5" autocomplete="postal-code" required /></div>
+            </div>
+            <div class="gb-lead__fields gb-lead__fields--2">
+                <div><label for="lead-email">Email <small>(optional, for plan info)</small></label>
+                    <input id="lead-email" name="email" type="email" autocomplete="email" /></div>
+                <div><label for="lead-time">Best time to call</label>
+                    <select id="lead-time" name="best_time">
+                        <option value="Anytime">Anytime</option>
+                        <option value="Morning">Morning</option>
+                        <option value="Afternoon">Afternoon</option>
+                        <option value="Evening">Evening</option>
+                    </select></div>
+            </div>
+            <label class="gb-lead__consent"><input id="lead-consent" name="consent" type="checkbox" required />
+                <span>I agree that Medicare Navigator and its licensed insurance agents may call or text me at this
+                number about Medicare Advantage, Medicare Supplement and Part D plans, including with automated
+                technology. Consent isn't required to buy a plan. This is a solicitation for insurance.</span></label>
+            <!-- Have your FMO/compliance team review the wording above before launch. -->
+            <button class="btn btn--search" type="submit">Have a representative call me</button>
+            <p class="gb-lead__msg" id="lead-msg" role="status"></p>
+        </form>
+        </div>
+    </dialog>
+
+    <div class="gb-callbar" id="callbar" hidden>
+        <span>Speak to a licensed representative now.</span>
+        <a class="btn btn--call" href="tel:+18557992538">Call 1-855-799-2538</a>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="map.js"></script>
+    <script src="call.js" defer></script>
+</body>
+
+</html>
