@@ -233,7 +233,7 @@
   #map { height: 720px; }
   .plan-search.gb-search {
     position: absolute; top: 12px; left: 12px; right: auto; bottom: auto; z-index: 1000;
-    width: 340px; max-height: calc(100% - 24px); overflow-y: auto;
+    width: 340px;
     padding: 16px 18px; background: rgba(255, 255, 255, 0.96);
   }
   .plan-search.gb-search.is-collapsed .gb-filter-body { display: none; }
@@ -269,7 +269,7 @@
 .gb-lead-below .lead { max-width: 820px; margin: 0; font-size: 1.1rem; }
 @media (min-width: 761px) {
   /* map height is set in map.js to fill the rest of the screen */
-  .plan-search.gb-search { width: 320px; padding: 12px 16px; }
+  .plan-search.gb-search { width: 340px; padding: 12px 16px; }
   .gb-search .gb-search__label { margin-bottom: 6px; font-size: 1.05rem; }
   .gb-search .plan-search__row input, .gb-search .btn--search { min-height: 44px; height: 44px; }
   .gb-search .plan-search__hint { margin: 4px 0 0; font-size: 0.85rem; }
@@ -297,15 +297,14 @@
 }
 /* Keep the floating card and legend under the sticky menu bar when scrolling */
 @media (min-width: 761px) { .gb-map-wrap { isolation: isolate; z-index: 0; } }
-/* "More filters" opens as a second column beside the main filters, so the card never needs to scroll */
+/* "More filters" opens downward, under the button; kept compact so the card still fits the map */
 @media (min-width: 761px) {
-  .plan-search.gb-search.more-open { width: 600px; }
-  .gb-search.more-open .gb-filter-body { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-items: start; }
-  .gb-search.more-open .gb-filter-body > fieldset:nth-of-type(1) { grid-column: 1; grid-row: 1; }
-  .gb-search.more-open #meds-row { grid-column: 1; grid-row: 2; }
-  .gb-search.more-open .gb-more-btn { grid-column: 1; grid-row: 3; }
-  .gb-search.more-open .gb-more-filters { grid-column: 2; grid-row: 1 / span 3; }
-  .gb-search.more-open .gb-chips label { padding: 5px 10px; }
+  .gb-search.more-open .gb-more-btn small { display: none; }
+  .gb-search.more-open .gb-more-btn { min-height: 44px; }
+  .gb-more-filters .gb-group { margin-top: 8px; }
+  .gb-more-filters .gb-checks label { padding: 1px 0; }
+  .gb-more-filters .gb-need { flex-wrap: nowrap; gap: 0 12px; }
+}
 }
 .gb-explainer { flex-basis: 100%; margin: 2px 0 0; font-size: 1rem; color: var(--text-soft); }
 .gb-explainer a { font-weight: 700; color: var(--teal); }
@@ -324,3 +323,5 @@
   .gb-more-btn[aria-expanded="true"] .gb-more-btn__chev { transform: rotate(180deg); }
   .gb-more-btn small { display: block; font-size: 0.85rem; color: var(--text-soft); font-weight: 500; margin-top: 2px; }
 }
+.gb-need label { flex-wrap: nowrap; white-space: nowrap; }
+@media (min-width: 761px) { .gb-more-filters .gb-need { gap: 0 10px; } .gb-more-filters .gb-need label { font-size: 0.93rem; gap: 6px; } }

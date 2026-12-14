@@ -188,7 +188,10 @@ function sizeMap() {
   // Fill the window below the sticky menu bar, so when you scroll to the map it fits exactly
   const header = document.querySelector(".site-header");
   const menu = header ? header.offsetHeight : 76;
-  el.style.height = Math.max(400, window.innerHeight - menu - 24) + "px";
+  // ...but never shorter than the filter card, so the card never needs its own scroll bar
+  const card = document.getElementById("zip-form");
+  const cardNeeds = card ? card.scrollHeight + 24 : 0;
+  el.style.height = Math.max(400, cardNeeds, window.innerHeight - menu - 24) + "px";
   if (state.map) state.map.invalidateSize();
 }
 window.addEventListener("resize", sizeMap);
@@ -664,6 +667,7 @@ async function start() {
     const open = $("#more-filters").classList.toggle("is-open");
     $("#more-btn").setAttribute("aria-expanded", open);
     $("#zip-form").classList.toggle("more-open", open);
+    sizeMap();
     $(".gb-more-btn__main").textContent = open ? "Hide more filters" : "Show more filters";
   });
   updateMoreCount();
