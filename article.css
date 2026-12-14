@@ -1,0 +1,13 @@
+/* Simple article pages (like "What is a Part B giveback?"). Uses style.css for everything else. */
+.article { max-width: 760px; padding-top: 40px; padding-bottom: 56px; }
+.article h1 { margin: 6px 0 14px; }
+.article h2 { margin-top: 36px; text-align: left; }
+.article p, .article li { font-size: 1.15rem; line-height: 1.7; }
+.article li { margin-bottom: 6px; }
+.article__cta { margin: 20px 0 8px; }
+.article__box {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+  margin: 32px 0 16px; padding: 20px 24px; border: 2px solid #f2b705; border-radius: 12px; background: #fff8e1;
+  font-size: 1.2rem; color: var(--navy);
+}
+.article__small { font-size: 0.95rem !important; color: var(--text-soft); }
