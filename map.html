@@ -99,8 +99,8 @@
                 <p class="eyebrow">Free tool · Plan year <span class="js-year">2027</span></p>
                 <h1>Part B Giveback Map</h1>
                 <p class="lead">Some Medicare Advantage plans pay part of your Part B premium for you. That can mean
-                    more money in your Social Security check each month. Have Medicaid too? Switch to "Yes, both" to
-                    see plans with a food card instead. Type your ZIP code to see the plans near you.</p>
+                    more money in your Social Security check each month. Have a chronic condition or Medicaid too?
+                    Pick that option to see plans with a food card instead. Type your ZIP code to see the plans near you.</p>
             </div>
         </section>
 
@@ -113,11 +113,13 @@
                     <form class="plan-search gb-search" id="zip-form" role="search" aria-label="Find givebacks by ZIP code">
                         <!-- Same tab style as the homepage's Medicare / Health Marketplace tabs -->
                         <fieldset class="plan-search__tabs gb-mode">
-                            <legend class="gb-search__label">Do you have Medicaid too?</legend>
-                            <input type="radio" id="mode-gb" name="mode" value="giveback" checked />
-                            <label for="mode-gb">No, Medicare only</label>
+                            <legend class="gb-search__label">Which fits you best?</legend>
+                            <input type="radio" id="mode-giveback" name="mode" value="giveback" checked />
+                            <label for="mode-giveback">Medicare only</label>
+                            <input type="radio" id="mode-csnp" name="mode" value="csnp" />
+                            <label for="mode-csnp">Chronic condition</label>
                             <input type="radio" id="mode-dsnp" name="mode" value="dsnp" />
-                            <label for="mode-dsnp">Yes, both</label>
+                            <label for="mode-dsnp">Medicaid too</label>
                         </fieldset>
                         <label class="sr-only" for="zip-input">ZIP code</label>
                         <div class="plan-search__row">
@@ -161,6 +163,9 @@
                     <li><strong>If you have Medicaid too,</strong> your state usually pays your Part B premium, so a
                         giveback doesn't add money for you. Dual Special Needs Plans (D-SNPs) are built for you
                         instead, and many come with a food card.</li>
+                    <li><strong>If you have a chronic condition</strong> like diabetes, heart failure, COPD or
+                        end-stage kidney disease, a Chronic Condition Special Needs Plan (C-SNP) may fit. A licensed
+                        representative can check whether your condition qualifies.</li>
                     <li>Food cards are a special extra benefit. You usually need to qualify, often by having a
                         long-term health condition like diabetes or heart disease. Many plans put food on one card
                         together with other items, like over-the-counter health products, so the amount is shared.</li>

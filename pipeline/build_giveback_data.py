@@ -182,7 +182,7 @@ def clean(data: dict[str, pd.DataFrame]) -> pd.DataFrame:
     plans = plans.join(food[["monthly", "amt", "months", "label", "combined"]].add_prefix("food_"), on="bid_id")
     plans["has_food"] = plans["bid_id"].isin(food.index)
 
-    keep = plans["has_giveback"] | plans["is_dsnp"]
+    keep = plans["has_giveback"] | plans["is_dsnp"] | plans["snp"].eq("Chronic Condition")
     return plans[keep]
 
 
@@ -300,6 +300,7 @@ def aggregate(joined: pd.DataFrame) -> dict[str, dict]:
     for fips, grp in joined.groupby("fips"):
         gb = grp[grp["has_giveback"] & ~grp["is_dsnp"]].sort_values(["amount", "pbp_a_plan_name"], ascending=[False, True])
         ds = food_sort(grp[grp["is_dsnp"]])
+        cs = food_sort(grp[grp["snp"].eq("Chronic Condition")])  # C-SNPs: for people with a chronic condition
         counties[fips] = {
             "fips": fips,
             "county": names.get(fips, fips),
@@ -308,6 +309,8 @@ def aggregate(joined: pd.DataFrame) -> dict[str, dict]:
             "foodMax": round(float(ds["food_monthly"].max()), 2) if ds["food_monthly"].notna().any() else 0,
             "giveback": [plan_record(r, r.partial) for r in gb.itertuples()],
             "dsnp": [plan_record(r, r.partial) for r in ds.itertuples()],
+            "csnpFoodMax": round(float(cs["food_monthly"].max()), 2) if cs["food_monthly"].notna().any() else 0,
+            "csnp": [plan_record(r, r.partial) for r in cs.itertuples()],
         }
     return counties
 
@@ -343,8 +346,10 @@ def load(counties: dict[str, dict], year: int) -> None:
         "planYear": year,
         "asOf": date.today().isoformat(),
         "source": f"CMS PBP Benefits {year} (cms.gov), Census 2020 ZIP-to-county file",
-        # per county: [name, state, highest giveback, # giveback plans, highest food card/month, # D-SNPs]
-        "counties": {f: [r["county"], r["state"], r["givebackMax"], len(r["giveback"]), r["foodMax"], len(r["dsnp"])]
+        # per county: [name, state, highest giveback, # giveback plans, highest D-SNP food card/month, # D-SNPs,
+        #              highest C-SNP food card/month, # C-SNPs]
+        "counties": {f: [r["county"], r["state"], r["givebackMax"], len(r["giveback"]), r["foodMax"], len(r["dsnp"]),
+                         r["csnpFoodMax"], len(r["csnp"])]
                      for f, r in counties.items()},
         "names": all_names,
     }
@@ -375,6 +380,23 @@ def simplify_map() -> None:
     print(f"           counties.geojson {target.stat().st_size / 1e6:.1f} MB")
 
 
+def states_and_cities() -> None:
+    """State outlines for the first (whole country) view, and big-city dots for the state view."""
+    gj = json.loads((RAW / "states.geojson").read_text())
+    feats = [{"type": "Feature", "id": f["id"], "properties": {"name": f["properties"]["name"]},
+              "geometry": f["geometry"]} for f in gj["features"]]
+    (OUT_ROOT / "states.geojson").write_text(json.dumps({"type": "FeatureCollection", "features": feats},
+                                                        separators=(",", ":")))
+    cities = pd.read_csv(RAW / "cities.csv")
+    cities["st"] = cities["State"].map(STATE_NAMES)
+    cities = cities.dropna(subset=["st"]).sort_values("Population", ascending=False)
+    # The 8 biggest cities in each state (plenty of dots without crowding the map)
+    top = cities.groupby("st").head(8)
+    rows = [[r.City, r.st, round(r.lat, 3), round(r.lon, 3)] for r in top.itertuples()]
+    (OUT_ROOT / "cities.json").write_text(json.dumps(rows, separators=(",", ":")))
+    print(f"           states.geojson, cities.json ({len(rows)} cities)")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build the Part B Giveback Map data.")
     parser.add_argument("--year", type=int, required=True, help="plan year, e.g. 2027")
@@ -386,6 +408,7 @@ def main() -> None:
     counties = aggregate(joined)
     load(counties, args.year)
     simplify_map()
+    states_and_cities()
     print("Done.")
 
 

@@ -33,6 +33,18 @@ const MODES = {
       { min: 0.01, color: "#bfe3e6", label: "Under $50" },
     ],
   },
+  csnp: {
+    max: 6,
+    count: 7,
+    legend: "Highest food card from chronic condition plans (about per month):",
+    noun: ["chronic condition plan", "chronic condition plans"],
+    bins: [
+      { min: 300, color: "#0b2545", label: "$300 or more" },
+      { min: 150, color: "#0e7c86", label: "$150 to $299" },
+      { min: 50, color: "#5fb3ba", label: "$50 to $149" },
+      { min: 0.01, color: "#bfe3e6", label: "Under $50" },
+    ],
+  },
   dsnp: {
     max: 4,
     count: 5,
@@ -48,7 +60,10 @@ const MODES = {
 };
 const NONE_COLOR = "#eef1f4";
 
-const state = { meds: "", shownFit: {}, summary: null, zips: null, layers: {}, map: null, geo: null, mode: "giveback", fips: null, zip: null };
+const state = {
+  meds: "", shownFit: {}, summary: null, zips: null, layers: {}, map: null, mode: "giveback", fips: null, zip: null,
+  states: null, stateLayers: {}, stateFips: null, counties: null, cityDots: null, countyShapes: null, cityList: [], stateAbbr: {},
+};
 
 const $ = (sel) => document.querySelector(sel);
 // "Alachua County, FL", "Orleans Parish, LA". Alaska and Virginia cities have no "County" word.
@@ -81,6 +96,10 @@ async function getJSON(path) {
 }
 
 // ---------- map ----------
+// The map starts as a U.S. map split by STATE. Clicking a state (or searching a ZIP) zooms in and
+// shows that state's COUNTIES plus dots for its biggest cities. "Whole U.S." zooms back out.
+const US_BOUNDS = [[24.5, -124.8], [49.4, -66.9]]; // the lower 48 states
+
 function drawLegend() {
   const m = MODES[state.mode];
   $("#legend").innerHTML =
@@ -89,25 +108,59 @@ function drawLegend() {
     `<span><span class="sw" style="background:${NONE_COLOR}"></span>None found</span>`;
 }
 
-function tooltipFor(fips) {
+function countyTip(fips) {
   const { max, count } = countyValue(fips);
   const m = MODES[state.mode];
   let line;
   if (state.mode === "giveback") {
     line = count ? `Up to ${money(max)}/mo · ${plural(count, m.noun)}` : "No giveback plans found";
   } else {
-    line = !count ? "No D-SNPs found" : max ? `${plural(count, m.noun)} · food card up to about ${money(max)}/mo` : `${plural(count, m.noun)} · no food card amount listed`;
+    line = !count ? `No ${m.noun[1]} found` : max ? `${plural(count, m.noun)} · food card up to about ${money(max)}/mo` : `${plural(count, m.noun)} · no food card amount listed`;
   }
   return `<strong>${esc(nameOf(fips))}</strong><br>${line}`;
 }
 
+// A state's value = the best county in it.
+function stateValue(st) {
+  let max = 0, counties = 0;
+  for (const f in state.summary.counties) {
+    if (f.slice(0, 2) !== st) continue;
+    const v = countyValue(f);
+    if (v.count) counties++;
+    if (v.max > max) max = v.max;
+  }
+  return { max, counties };
+}
+
+function stateTip(feature) {
+  const { max, counties } = stateValue(feature.id);
+  const m = MODES[state.mode];
+  const what = state.mode === "giveback" ? "giveback" : "food card";
+  return `<strong>${esc(feature.properties.name)}</strong><br>` +
+    (max ? `Highest ${what}: up to ${state.mode === "giveback" ? "" : "about "}${money(max)}/mo<br>` : `No ${what} amounts found<br>`) +
+    `${counties} ${counties === 1 ? "county" : "counties"} with ${m.noun[1]} · <em>tap to see counties</em>`;
+}
+
+function styleState(f) {
+  const selected = f.id === state.stateFips;
+  return {
+    fillColor: colorFor(stateValue(f.id).max),
+    fillOpacity: selected ? 0 : state.stateFips ? 0.35 : 0.8,
+    color: "#ffffff",
+    weight: 1.5,
+  };
+}
+
 function recolor() {
-  if (!state.geo) return;
-  state.geo.eachLayer((layer) => {
-    const f = layer.feature.id;
-    layer.setStyle({ fillColor: colorFor(countyValue(f).max) });
-    layer.setTooltipContent(tooltipFor(f));
-  });
+  if (state.states) {
+    state.states.eachLayer((l) => { l.setStyle(styleState(l.feature)); l.setTooltipContent(stateTip(l.feature)); });
+  }
+  if (state.counties) {
+    state.counties.eachLayer((l) => {
+      l.setStyle({ fillColor: colorFor(countyValue(l.feature.id).max) });
+      l.setTooltipContent(countyTip(l.feature.id));
+    });
+  }
 }
 
 // Wait until the Leaflet library has loaded (some preview tools load scripts out of order).
@@ -118,37 +171,125 @@ async function leafletReady() {
 
 async function drawMap() {
   await leafletReady();
-  const map = L.map("map", { scrollWheelZoom: false });
-  map.fitBounds([[24.5, -124.8], [49.4, -66.9]]); // the lower 48 states
+  const map = L.map("map", { minZoom: 3, maxZoom: 11, zoomSnap: 0.5 });
+  map.fitBounds(US_BOUNDS);
   state.map = map;
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
-    maxZoom: 12,
+  // OpenStreetMap's free tiles: no account or key needed. Credit is required (bottom-right).
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+    maxZoom: 19,
   }).addTo(map);
 
-  const shapes = await getJSON(`${DATA}counties.geojson`);
-  state.geo = L.geoJSON(shapes, {
-    style: (f) => ({ fillColor: colorFor(countyValue(f.id).max), fillOpacity: 0.8, color: "#ffffff", weight: 0.6 }),
+  // "Whole U.S." button under the + / - buttons
+  const Home = L.Control.extend({
+    options: { position: "topleft" },
+    onAdd() {
+      const btn = L.DomUtil.create("button", "gb-home");
+      btn.type = "button";
+      btn.innerHTML = "Whole U.S.";
+      btn.title = "Zoom out to the whole country";
+      L.DomEvent.disableClickPropagation(btn);
+      L.DomEvent.on(btn, "click", showUS);
+      return btn;
+    },
+  });
+  map.addControl(new Home());
+
+  const [states, counties, cities] = await Promise.all([
+    getJSON(`${DATA}states.geojson`),
+    getJSON(`${DATA}counties.geojson`),
+    getJSON(`${DATA}cities.json`),
+  ]);
+  state.countyShapes = counties;
+  state.cityList = cities;
+  state.stateAbbr = {};
+  for (const f of states.features) state.stateAbbr[f.id] = f.properties.name;
+
+  state.states = L.geoJSON(states, {
+    style: styleState,
     onEachFeature: (f, layer) => {
-      state.layers[f.id] = layer;
-      layer.bindTooltip(tooltipFor(f.id), { sticky: true });
-      layer.on("click", () => showCounty(f.id, { zoom: false }));
+      layer.bindTooltip(stateTip(f), { sticky: true });
+      layer.on("click", () => showState(f.id));
     },
   }).addTo(map);
+  state.stateLayers = {};
+  state.states.eachLayer((l) => (state.stateLayers[l.feature.id] = l));
+}
+
+function clearStateDetail() {
+  if (state.counties) state.map.removeLayer(state.counties);
+  if (state.cityDots) state.map.removeLayer(state.cityDots);
+  state.counties = null;
+  state.cityDots = null;
+  state.layers = {};
+}
+
+function showUS() {
+  if (!state.map) return;
+  clearStateDetail();
+  state.stateFips = null;
+  recolor();
+  state.map.fitBounds(US_BOUNDS);
+}
+
+// Zoom into one state: draw its counties and its biggest cities.
+function showState(st, { fit = true } = {}) {
+  if (!state.map || !state.countyShapes) return;
+  if (state.stateFips !== st) {
+    clearStateDetail();
+    state.stateFips = st;
+    state.counties = L.geoJSON(state.countyShapes, {
+      filter: (f) => f.id.slice(0, 2) === st,
+      style: (f) => ({ fillColor: colorFor(countyValue(f.id).max), fillOpacity: 0.75, color: "#ffffff", weight: 0.8 }),
+      onEachFeature: (f, layer) => {
+        state.layers[f.id] = layer;
+        layer.bindTooltip(countyTip(f.id), { sticky: true });
+        layer.on("click", () => showCounty(f.id, { zoom: false }));
+      },
+    }).addTo(state.map);
+    // City dots (state abbreviation is the 2nd item; match it to this state's name)
+    const name = state.stateAbbr[st];
+    const abbr = Object.keys(STATE_ABBR).find((k) => STATE_ABBR[k] === name);
+    state.cityDots = L.layerGroup(
+      state.cityList
+        .filter((c) => c[1] === abbr)
+        .map((c) =>
+          L.circleMarker([c[2], c[3]], { radius: 6, color: "#ffffff", weight: 2, fillColor: "#f2b705", fillOpacity: 1, interactive: false })
+            .bindTooltip(esc(c[0]), { permanent: true, direction: "right", className: "gb-city", offset: [6, 0] })
+        )
+    ).addTo(state.map);
+    recolor();
+  }
+  if (fit) state.map.fitBounds(state.stateLayers[st].getBounds(), { padding: [20, 20] });
 }
 
 function focusCounty(fips) {
+  if (!state.map) return;
+  showState(fips.slice(0, 2), { fit: false });
   const layer = state.layers[fips];
-  if (!layer || !state.map) return;
-  state.map.fitBounds(layer.getBounds(), { maxZoom: 7, padding: [20, 20] });
+  if (!layer) return;
+  state.map.fitBounds(state.stateLayers[fips.slice(0, 2)].getBounds(), { padding: [20, 20] });
   layer.setStyle({ weight: 4, color: "#f2b705" }); // yellow outline, the site's accent color
-  setTimeout(() => layer.setStyle({ weight: 0.6, color: "#ffffff" }), 4000);
+  layer.bringToFront();
+  setTimeout(() => layer.setStyle({ weight: 0.8, color: "#ffffff" }), 5000);
 }
+
+// Postal abbreviations, used to match city dots to a state
+const STATE_ABBR = {
+  AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California", CO: "Colorado", CT: "Connecticut",
+  DE: "Delaware", DC: "District of Columbia", FL: "Florida", GA: "Georgia", HI: "Hawaii", ID: "Idaho", IL: "Illinois",
+  IN: "Indiana", IA: "Iowa", KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland",
+  MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri", MT: "Montana",
+  NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey", NM: "New Mexico", NY: "New York",
+  NC: "North Carolina", ND: "North Dakota", OH: "Ohio", OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania",
+  PR: "Puerto Rico", RI: "Rhode Island", SC: "South Carolina", SD: "South Dakota", TN: "Tennessee", TX: "Texas",
+  UT: "Utah", VT: "Vermont", VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming",
+};
 
 // ---------- results ----------
 function tagsFor(p) {
   const tags = [`<span class="gb-tag">${esc(p.type)}</span>`];
-  if (p.snp && p.snp !== "Dual-Eligible") {
+  if (p.snp && p.snp !== "Dual-Eligible" && !(state.mode === "csnp" && p.snp === "Chronic Condition")) {
     tags.push(`<span class="gb-tag warn">Special Needs Plan (${esc(p.snp)}): only for people who qualify</span>`);
   }
   if (p.partial) tags.push(`<span class="gb-tag warn">Covers part of this county</span>`);
@@ -181,7 +322,7 @@ function dsnpCard(p) {
       <div class="gb-amount">${amount}</div>
       <div class="gb-plan-name">${esc(p.name)}</div>
       <div class="gb-plan-meta">${esc(p.company)} · Plan ID ${esc(p.id)}</div>
-      <div class="gb-food-note">${note}</div>
+      <div class="gb-food-note">${note}${p.amount ? ` <strong>Also gives back ${money(p.amount)} a month on your Part B premium.</strong>` : ""}</div>
       ${tagsFor(p)}
     </li>`;
 }
@@ -201,7 +342,7 @@ async function showCounty(fips, { zoom = true } = {}) {
   const giveback = state.mode === "giveback";
   if (!state.summary.counties[fips] || !countyValue(fips).count) {
     detail.innerHTML = `<div class="gb-summary gb-error">We didn't find any ${PLAN_YEAR}
-      ${giveback ? "plans with a Part B giveback" : "Dual Special Needs Plans"} in ${esc(where)}.
+      ${giveback ? "plans with a Part B giveback" : state.mode === "csnp" ? "chronic condition plans" : "Dual Special Needs Plans"} in ${esc(where)}.
       <a href="tel:18557992538">Call 1-855-799-2538</a> to talk about your options.</div>`;
     return;
   }
@@ -209,16 +350,19 @@ async function showCounty(fips, { zoom = true } = {}) {
   const c = await getJSON(`${DATA}${PLAN_YEAR}/counties/${fips}.json`);
   if (state.fips !== fips) return; // the person already picked another county
 
-  const list = giveback ? c.giveback : c.dsnp;
+  const chronic = state.mode === "csnp";
+  const list = giveback ? c.giveback : chronic ? c.csnp : c.dsnp;
   const card = giveback ? givebackCard : dsnpCard;
+  const foodMax = chronic ? c.csnpFoodMax : c.foodMax;
   const n = list.length;
   const headline = giveback
     ? `In <strong>${esc(where)}</strong>, <strong>${n}</strong> plan${n === 1 ? "" : "s"} filed a Part B giveback for ${PLAN_YEAR}.<br>
        The highest filed amount is <strong class="big">${money(c.givebackMax)}</strong> a month.`
-    : `In <strong>${esc(where)}</strong>, there ${n === 1 ? "is" : "are"} <strong>${plural(n, ["Dual Special Needs Plan", "Dual Special Needs Plans"])}</strong>
-       (for people with Medicare and Medicaid) for ${PLAN_YEAR}.<br>` +
-      (c.foodMax
-        ? `The biggest food card is about <strong class="big">${money(c.foodMax)}</strong> a month, if you qualify.`
+    : `In <strong>${esc(where)}</strong>, there ${n === 1 ? "is" : "are"} <strong>${plural(n,
+        chronic ? ["chronic condition plan", "chronic condition plans"] : ["Dual Special Needs Plan", "Dual Special Needs Plans"])}</strong>
+       ${chronic ? "(for people with conditions like diabetes, heart failure or COPD)" : "(for people with Medicare and Medicaid)"} for ${PLAN_YEAR}.<br>` +
+      (foodMax
+        ? `The biggest food card is about <strong class="big">${money(foodMax)}</strong> a month, if you qualify.`
         : "None of them listed a food card amount.");
   detail.innerHTML = `
     <div class="gb-summary">${headline}</div>
@@ -226,7 +370,7 @@ async function showCounty(fips, { zoom = true } = {}) {
     <ul class="gb-plans">${list.slice(0, SHOW_FIRST).map(card).join("")}</ul>
     ${n > SHOW_FIRST ? `<button class="btn btn--secondary gb-more" type="button">Show all ${n} plans</button>` : ""}`;
   if (giveback) maybeShowFit(fips, c.givebackMax);
-  else maybeShowFood(fips, c.foodMax);
+  else maybeShowFood(fips, foodMax);
   const more = detail.querySelector(".gb-more");
   if (more) {
     more.addEventListener("click", () => {
@@ -296,14 +440,18 @@ function maybeShowFit(fips, max) {
 
 function maybeShowFood(fips, max) {
   const dlg = $("#fit-dialog");
-  const key = "food-" + fips;
+  const key = state.mode + "-" + fips;
+  const chronic = state.mode === "csnp";
   if (!max || state.shownFit[key] || !dlg || typeof dlg.showModal !== "function") return;
   state.shownFit[key] = true;
   $("#fit-title").textContent = "Plans near you offer a food card";
-  $("#fit-text").innerHTML = `Dual Special Needs Plans in <strong>${esc(nameOf(fips))}</strong> offer food cards of
+  $("#fit-text").innerHTML = `${chronic ? "Chronic condition plans" : "Dual Special Needs Plans"} in <strong>${esc(nameOf(fips))}</strong> offer food cards of
     <strong>up to about ${money(max)} a month</strong> for groceries and more in ${PLAN_YEAR}.`;
-  $("#fit-small").textContent = "Free to call. Benefits vary by plan and area. For people with Medicare and Medicaid " +
-    "who meet the plan's rules; food cards are often shared with other items like over-the-counter products.";
+  $("#fit-small").textContent = "Free to call. Benefits vary by plan and area. " +
+    (chronic
+      ? "For people with a qualifying chronic condition, like diabetes, heart failure or COPD; a licensed representative can check if yours qualifies. "
+      : "For people with Medicare and Medicaid who meet the plan's rules. ") +
+    "Food cards are often shared with other items like over-the-counter products.";
   dlg.showModal();
 }
 
@@ -318,9 +466,9 @@ function setMode(mode) {
 // ---------- start ----------
 async function start() {
   const params = new URLSearchParams(location.search);
-  if (params.get("medicaid") === "1") {
-    state.mode = "dsnp";
-    $("#mode-dsnp").checked = true;
+  if (params.get("medicaid") === "1" || params.get("chronic") === "1") {
+    state.mode = params.get("medicaid") === "1" ? "dsnp" : "csnp";
+    $(`#mode-${state.mode}`).checked = true;
     $("#meds-row").hidden = true;
   }
   if (["0", "1", "5", "10"].includes(params.get("meds"))) {
