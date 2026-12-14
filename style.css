@@ -179,6 +179,8 @@ a { color: var(--teal); }
 .main-nav .sub a { font-weight: 500; font-size: 1rem; }
 .main-nav .has-sub:hover > .sub,
 .main-nav .has-sub:focus-within > .sub { display: flex; }
+/* Only one menu open at a time: a menu kept open by a click (focus) closes when you hover a different one */
+.main-nav:hover .has-sub:focus-within:not(:hover) > .sub { display: none; }
 
 .nav-toggle { display: none; }
 .nav-toggle__btn { display: none; }
