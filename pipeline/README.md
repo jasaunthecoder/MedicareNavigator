@@ -2,7 +2,9 @@
 
 This folder turns Medicare's free public plan files into the small data files that power
 [`map.html`](../map.html). A senior types a ZIP code and sees which Medicare Advantage plans
-in their county give money back on the Part B premium (the "giveback"), and how much.
+in their county give money back on the Part B premium (the "giveback"), and how much. People
+who have Medicare **and** Medicaid switch to a second view: Dual Special Needs Plans (D-SNPs)
+and how much their food card is.
 
 It's a small **ETL pipeline** (Extract, Transform, Load), the same pattern data engineers use
 at work, just on one laptop instead of a cloud warehouse.
@@ -54,13 +56,19 @@ You should see 5 numbered steps print out, ending with `Done.` If you see a red
    - `pbp_Section_D.txt`: the giveback question `pbp_d_mco_pay_reduct_yn` (1 = yes) and the amount `pbp_d_mco_pay_reduct_amt`
    - `PlanArea.txt`: which counties each plan is sold in
    - `PlanRegionArea.txt`: Regional PPO plans are sold by whole states, not counties
-2. **Clean.** Keeps plans that answered "yes" to the giveback, drops employer/union-only plans
-   (regular people can't join those), and drops any plan with a missing amount.
+   - `pbp_b13i_b19b_services_vbid_ssbci.txt`: special extra benefits; "Food and Produce" (`pbp_b13i_fd_*`) is the food card
+2. **Clean.** Drops employer/union-only plans (regular people can't join those). Keeps plans
+   that answered "yes" to the giveback, plus every D-SNP. Works out each plan's food card per
+   month. Plans file it two ways: on its own ("Food and Produce: $100 every month"), or inside a
+   combined package (Section D `pbp_d_combo_*` columns, like "Healthy Options/OTC Allowance:
+   $1,500 every year" that also covers over-the-counter items). We take the biggest one and
+   divide by the months it covers, so $1,500 a year becomes about $125 a month.
 3. **Join.** Connects each plan to its counties. CMS uses SSA county codes but maps and ZIP files
    use FIPS codes, so we translate with the crosswalk, like matching two spreadsheets with a VLOOKUP.
    If a code isn't in the crosswalk, it falls back to matching by state + county name.
-4. **Aggregate.** Groups by county: lists every giveback plan there, sorted from highest amount
-   down, and records the highest amount (that's what colors the map).
+4. **Aggregate.** Groups by county into two lists: giveback plans (minus D-SNPs, since people
+   with Medicaid usually have their Part B paid by the state) and D-SNPs (sorted by food card).
+   It also records the highest amount in each list, which colors the map.
 5. **Load.** Writes the JSON files the website reads. One small file per county means the page
    only downloads the county you look at, not the whole country.
 
@@ -68,6 +76,7 @@ You should see 5 numbered steps print out, ending with `Done.` If you see a red
 
 - 1,413 plans filed a giveback; 1,141 are open to individuals (the rest are employer-only).
 - 2,927 counties have at least one giveback plan.
+- 1,052 D-SNPs; 2,021 plans of all kinds offer a food card and 1,446 list a dollar amount.
 - Filed amounts range from $6.00 to $202.90 a month.
 
 ## Refreshing next year
@@ -82,6 +91,10 @@ python pipeline/build_giveback_data.py --year 2028
 Keep the 2027 folder and you have what you need for a year-over-year comparison later.
 
 ## Known limits (be upfront about these)
+
+- **Food cards need you to qualify.** They are "special supplemental benefits for the chronically
+  ill" (SSBCI), so people usually need a qualifying health condition. The file gives one amount
+  per plan, not different amounts by Medicaid level.
 
 - **ZIP codes vs. ZIP code areas.** The Census maps "ZIP Code Tabulation Areas", which match
   real ZIP codes almost always but not for every PO box or brand-new ZIP.

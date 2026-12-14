@@ -99,8 +99,8 @@
                 <p class="eyebrow">Free tool · Plan year <span class="js-year">2027</span></p>
                 <h1>Part B Giveback Map</h1>
                 <p class="lead">Some Medicare Advantage plans pay part of your Part B premium for you. That can mean
-                    more money in your Social Security check each month. Type your ZIP code to see the plans near
-                    you.</p>
+                    more money in your Social Security check each month. Have Medicaid too? Switch to "Yes, both" to
+                    see plans with a food card instead. Type your ZIP code to see the plans near you.</p>
             </div>
         </section>
 
@@ -111,7 +111,15 @@
 
                     <!-- Frosted glass search card over the map, same style as the homepage plan search -->
                     <form class="plan-search gb-search" id="zip-form" role="search" aria-label="Find givebacks by ZIP code">
-                        <label class="gb-search__label" for="zip-input">Find givebacks near you</label>
+                        <!-- Same tab style as the homepage's Medicare / Health Marketplace tabs -->
+                        <fieldset class="plan-search__tabs gb-mode">
+                            <legend class="gb-search__label">Do you have Medicaid too?</legend>
+                            <input type="radio" id="mode-gb" name="mode" value="giveback" checked />
+                            <label for="mode-gb">No, Medicare only</label>
+                            <input type="radio" id="mode-dsnp" name="mode" value="dsnp" />
+                            <label for="mode-dsnp">Yes, both</label>
+                        </fieldset>
+                        <label class="sr-only" for="zip-input">ZIP code</label>
                         <div class="plan-search__row">
                             <input id="zip-input" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}"
                                 maxlength="5" placeholder="Enter your ZIP" autocomplete="postal-code"
@@ -119,6 +127,16 @@
                             <button class="btn btn--search" type="submit">Search</button>
                         </div>
                         <p id="zip-help" class="plan-search__hint">5 numbers, like 32601. Or tap a county on the map.</p>
+                        <div class="gb-meds" id="meds-row">
+                            <label for="meds">How many prescriptions do you take?</label>
+                            <select id="meds" name="meds">
+                                <option value="">Choose one (optional)</option>
+                                <option value="0">None</option>
+                                <option value="1">1 to 4</option>
+                                <option value="5">5 to 9</option>
+                                <option value="10">10 or more</option>
+                            </select>
+                        </div>
                     </form>
                 </div>
                 <div class="gb-legend" id="legend"></div>
@@ -140,6 +158,12 @@
                         health conditions or who also have Medicaid.</li>
                     <li>To get a giveback you must be enrolled in the plan and keep paying your Part B premium. The
                         money usually shows up as a smaller deduction from your Social Security check.</li>
+                    <li><strong>If you have Medicaid too,</strong> your state usually pays your Part B premium, so a
+                        giveback doesn't add money for you. Dual Special Needs Plans (D-SNPs) are built for you
+                        instead, and many come with a food card.</li>
+                    <li>Food cards are a special extra benefit. You usually need to qualify, often by having a
+                        long-term health condition like diabetes or heart disease. Many plans put food on one card
+                        together with other items, like over-the-counter health products, so the amount is shared.</li>
                 </ul>
                 <p class="gb-source">Data: Centers for Medicare &amp; Medicaid Services (CMS) Plan Benefit Package
                     files, plan year <span class="js-year">2027</span>. Updated <span id="as-of">soon</span>. ZIP code
@@ -186,6 +210,16 @@
             </div>
         </div>
     </footer>
+
+    <!-- Pop-up for people with no prescriptions (a real dialog, not a browser alert, so it's readable and accessible) -->
+    <dialog id="fit-dialog" class="gb-dialog" aria-labelledby="fit-title">
+        <h2 id="fit-title"></h2>
+        <p id="fit-text"></p>
+        <p class="gb-dialog__cta">Speak to a licensed representative now.</p>
+        <a class="btn btn--call" href="tel:+18557992538"><span>Call 1-855-799-2538</span></a>
+        <p class="gb-dialog__small" id="fit-small"></p>
+        <form method="dialog"><button class="gb-dialog__close" type="submit">No thanks, keep browsing</button></form>
+    </dialog>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="map.js"></script>
