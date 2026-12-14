@@ -64,8 +64,7 @@ const NONE_COLOR = "#eef1f4";
 const isGiveback = () => state.mode === "giveback" || state.mode === "va";
 
 const state = {
-  acted: false, // pop-ups only open after the person does something, never just from opening a link
-  meds: "", need: { dental: false, vision: false, hearing: false }, shownFit: {}, summary: null, zips: null, layers: {}, map: null, mode: "giveback", fips: null, zip: null,
+  meds: "", medicaid: false, chronic: false, va: false, need: { dental: false, vision: false, hearing: false }, summary: null, zips: null, layers: {}, map: null, mode: "giveback", fips: null, zip: null,
   states: null, stateLayers: {}, stateFips: null, counties: null, cityDots: null, countyShapes: null, cityList: [], stateAbbr: {},
 };
 
@@ -248,7 +247,7 @@ function showState(st, { fit = true } = {}) {
       onEachFeature: (f, layer) => {
         state.layers[f.id] = layer;
         layer.bindTooltip(countyTip(f.id), { sticky: true });
-        layer.on("click", () => { state.acted = true; showCounty(f.id, { zoom: false }); });
+        layer.on("click", () => showCounty(f.id, { zoom: false }));
       },
     }).addTo(state.map);
     // City dots (state abbreviation is the 2nd item; match it to this state's name)
@@ -391,7 +390,7 @@ async function showCounty(fips, { zoom = true } = {}) {
   const foodMax = chronic ? c.csnpFoodMax : c.foodMax;
   const n = list.length;
   if (!n) {
-    detail.innerHTML = `${needNote}<div class="gb-summary gb-error">No plans here matched everything you checked.
+    detail.innerHTML = `${appliedChips()}${needNote}<div class="gb-summary gb-error">No plans here matched everything you checked.
       Try unchecking one, or <a href="tel:18557992538">call 1-855-799-2538</a> to talk about your options.</div>`;
     return;
   }
@@ -408,13 +407,15 @@ async function showCounty(fips, { zoom = true } = {}) {
         ? `The biggest food card is about <strong class="big">${money(foodMax)}</strong> a month, if you qualify.`
         : "None of them listed a food card amount.");
   detail.innerHTML = `
+    ${appliedChips()}
+    ${fitCallout(fips, giveback ? topGiveback : foodMax)}
     <div class="gb-summary">${headline}</div>
     ${va ? vaNote() : giveback ? medsAdvice() : ""}
     ${needNote}
     <ul class="gb-plans">${list.slice(0, SHOW_FIRST).map(card).join("")}</ul>
     ${n > SHOW_FIRST ? `<button class="btn btn--secondary gb-more" type="button">Show all ${n} plans</button>` : ""}`;
-  if (giveback) maybeShowFit(fips, c.givebackMax);
-  else maybeShowFood(fips, foodMax);
+  $("#callbar").hidden = false;
+  wireChips(detail);
   const more = detail.querySelector(".gb-more");
   if (more) {
     more.addEventListener("click", () => {
@@ -449,7 +450,7 @@ function searchZip(zip) {
       .map((f) => `<button type="button" data-fips="${f}" aria-pressed="false">${esc(nameOf(f))}</button>`)
       .join("")}</div>
     <div class="gb-detail"></div>`;
-  box.querySelectorAll(".gb-county-pick button").forEach((b) => b.addEventListener("click", () => { state.acted = true; showCounty(b.dataset.fips); }));
+  box.querySelectorAll(".gb-county-pick button").forEach((b) => b.addEventListener("click", () => showCounty(b.dataset.fips)));
   showCounty(counties[0]);
 }
 
@@ -479,58 +480,117 @@ function vaNote() {
     <a href="tel:18557992538">Speak to a licensed representative now: 1-855-799-2538</a>.</div>`;
 }
 
-function maybeShowFit(fips, max) {
-  const dlg = $("#fit-dialog");
-  const va = state.mode === "va";
-  const key = state.mode + "-" + fips;
-  if (!state.acted || (state.meds !== "0" && !va) || !max || state.shownFit[key] || !dlg || typeof dlg.showModal !== "function") return;
-  state.shownFit[key] = true;
-  $("#fit-title").textContent = va ? "Veterans: you may get money back each month" : "A giveback plan may be a good fit for you";
-  // Careful wording: Medicare marketing rules don't allow promising a person a specific amount.
-  $("#fit-text").innerHTML = `Plans in <strong>${esc(nameOf(fips))}</strong> filed Part B givebacks of
-    <strong>up to ${money(max)} a month</strong> for ${PLAN_YEAR}. That money could go back into your Social Security
-    check.${va ? " You keep your VA or TRICARE benefits." : ""}`;
-  $("#fit-small").textContent = "Free to call. Benefits vary by plan and area. You must live in the plan's service area to join.";
-  dlg.showModal();
+// "Best fit" callout at the top of the results. It sits in the page (never over it), so the
+// person can keep browsing. Careful wording: Medicare marketing rules don't allow promising an amount.
+function fitCallout(fips, max) {
+  if (!max) return "";
+  const where = `<strong>${esc(nameOf(fips))}</strong>`;
+  let title, text, small;
+  if (isGiveback()) {
+    const va = state.mode === "va";
+    if (!va && state.meds !== "0" && state.meds !== "1") return ""; // only when a giveback likely fits
+    title = va ? "Veterans: you may get money back each month" : "Good fit for a giveback";
+    text = `Plans in ${where} filed Part B givebacks of <strong>up to ${money(max)} a month</strong> for ${PLAN_YEAR}.
+      That money could go back into your Social Security check.${va ? " You keep your VA or TRICARE benefits." : ""}`;
+    small = "Benefits vary by plan and area. You must live in the plan's service area to join.";
+  } else {
+    const chronic = state.mode === "csnp";
+    title = "Plans near you offer a food card";
+    text = `${chronic ? "Chronic condition plans" : "Dual Special Needs Plans"} in ${where} offer food cards of
+      <strong>up to about ${money(max)} a month</strong> for groceries and more in ${PLAN_YEAR}.`;
+    small = "Benefits vary by plan and area. " +
+      (chronic ? "For people with a qualifying chronic condition; a licensed representative can check yours. "
+               : "For people with Medicare and Medicaid who meet the plan's rules. ") +
+      "Food cards are often shared with other items like over-the-counter products.";
+  }
+  return `<div class="gb-fit" role="note">
+      <div class="gb-fit__text"><strong class="gb-fit__title">${title}</strong><p>${text}</p>
+        <p class="gb-fit__cta">Speak to a licensed representative now.</p><small>${small}</small></div>
+      <a class="btn btn--call" href="tel:+18557992538">Call 1-855-799-2538</a>
+    </div>`;
 }
 
-function maybeShowFood(fips, max) {
-  const dlg = $("#fit-dialog");
-  const key = state.mode + "-" + fips;
-  const chronic = state.mode === "csnp";
-  if (!state.acted || !max || state.shownFit[key] || !dlg || typeof dlg.showModal !== "function") return;
-  state.shownFit[key] = true;
-  $("#fit-title").textContent = "Plans near you offer a food card";
-  $("#fit-text").innerHTML = `${chronic ? "Chronic condition plans" : "Dual Special Needs Plans"} in <strong>${esc(nameOf(fips))}</strong> offer food cards of
-    <strong>up to about ${money(max)} a month</strong> for groceries and more in ${PLAN_YEAR}.`;
-  $("#fit-small").textContent = "Free to call. Benefits vary by plan and area. " +
-    (chronic
-      ? "For people with a qualifying chronic condition, like diabetes, heart failure or COPD; a licensed representative can check if yours qualifies. "
-      : "For people with Medicare and Medicaid who meet the plan's rules. ") +
-    "Food cards are often shared with other items like over-the-counter products.";
-  dlg.showModal();
+// ---------- filters ----------
+const MEDS_WORDS = { 0: "No prescriptions", 1: "1–4 prescriptions", 5: "5–9 prescriptions", 10: "10+ prescriptions" };
+
+// Which view to show, from the filters. Medicaid wins, then chronic condition, then VA/TRICARE.
+function deriveMode() {
+  return state.medicaid ? "dsnp" : state.chronic ? "csnp" : state.va ? "va" : "giveback";
 }
 
-function setMode(mode) {
+// The filters the person picked, as chips they can tap to remove.
+function activeFilters() {
+  const f = [];
+  if (state.medicaid) f.push(["medicaid", "Medicaid too"]);
+  if (state.meds !== "" && !state.medicaid) f.push(["meds", MEDS_WORDS[state.meds]]);
+  if (state.chronic && !state.medicaid) f.push(["chronic", "Chronic condition"]);
+  if (state.va && !state.medicaid) f.push(["va", "VA or TRICARE"]);
+  for (const [k, label] of EXTRAS) if (state.need[k]) f.push([k, label]);
+  return f;
+}
+function appliedChips() {
+  const f = activeFilters();
+  if (!f.length) return "";
+  return `<div class="gb-applied" aria-label="Filters you picked">${f
+    .map(([k, label]) => `<button type="button" class="gb-applied__chip" data-key="${k}" aria-label="Remove filter: ${esc(label)}">${esc(label)} <span aria-hidden="true">&times;</span></button>`)
+    .join("")}${f.length > 1 ? '<button type="button" class="gb-applied__clear" data-key="all">Clear all</button>' : ""}</div>`;
+}
+function removeFilter(k) {
+  const all = k === "all";
+  if (all || k === "medicaid") state.medicaid = false;
+  if (all || k === "meds") state.meds = "";
+  if (all || k === "chronic") state.chronic = false;
+  if (all || k === "va") state.va = false;
+  for (const [n] of EXTRAS) if (all || k === n) state.need[n] = false;
+  syncInputs();
+  applyFilters();
+}
+function wireChips(root) {
+  root.querySelectorAll("[data-key]").forEach((b) => b.addEventListener("click", () => removeFilter(b.dataset.key)));
+}
+// Make the form match state (after a chip is removed or a shared link is opened)
+function syncInputs() {
+  $(state.medicaid ? "#medicaid-yes" : "#medicaid-no").checked = true;
+  document.querySelectorAll('input[name="meds"]').forEach((r) => (r.checked = r.value === state.meds));
+  $("#has-chronic").checked = state.chronic;
+  $("#has-va").checked = state.va;
+  for (const [k] of EXTRAS) $(`#need-${k}`).checked = state.need[k];
+}
+function applyFilters() {
+  const mode = deriveMode();
+  const changed = mode !== state.mode;
   state.mode = mode;
-  $("#meds-row").hidden = mode !== "giveback";
-  drawLegend();
-  recolor();
+  $("#meds-row").hidden = state.medicaid;
+  $("#va-row").hidden = state.medicaid;
+  const n = activeFilters().length;
+  $("#filters-count").textContent = n ? `(${n})` : "";
+  if (changed) {
+    drawLegend();
+    recolor();
+  }
   if (state.fips) showCounty(state.fips, { zoom: false });
+}
+
+// Phones: the filters open as a sheet from the bottom of the screen
+function openSheet(open) {
+  $("#filter-body").classList.toggle("is-open", open);
+  $("#filters-open").setAttribute("aria-expanded", open);
+  document.body.classList.toggle("gb-sheet-open", open);
 }
 
 // ---------- start ----------
 async function start() {
   const params = new URLSearchParams(location.search);
-  if (params.get("medicaid") === "1" || params.get("chronic") === "1" || params.get("va") === "1") {
-    state.mode = params.get("medicaid") === "1" ? "dsnp" : params.get("chronic") === "1" ? "csnp" : "va";
-    $(`#mode-${state.mode}`).checked = true;
-    $("#meds-row").hidden = true;
-  }
-  if (["0", "1", "5", "10"].includes(params.get("meds"))) {
-    state.meds = params.get("meds");
-    $("#meds").value = state.meds;
-  }
+  // Shared links can preset filters: map.html?zip=32601&medicaid=1&chronic=1&va=1&meds=0&need=dental,hearing
+  state.medicaid = params.get("medicaid") === "1";
+  state.chronic = params.get("chronic") === "1";
+  state.va = params.get("va") === "1";
+  if (["0", "1", "5", "10"].includes(params.get("meds"))) state.meds = params.get("meds");
+  for (const k of (params.get("need") || "").split(",")) if (k in state.need) state.need[k] = true;
+  syncInputs();
+  state.mode = deriveMode();
+  $("#meds-row").hidden = $("#va-row").hidden = state.medicaid;
+  $("#filters-count").textContent = activeFilters().length ? `(${activeFilters().length})` : "";
   drawLegend();
   try {
     [state.summary, state.zips] = await Promise.all([
@@ -548,30 +608,29 @@ async function start() {
 
   $("#zip-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    state.acted = true;
     searchZip($("#zip-input").value.trim());
   });
-  $("#meds").addEventListener("change", (e) => {
-    state.meds = e.target.value;
-    state.acted = true;
-    if (state.fips) showCounty(state.fips, { zoom: false });
-  });
-  for (const k of (params.get("need") || "").split(",")) {
-    if (k in state.need) state.need[k] = $(`#need-${k}`).checked = true;
-  }
-  // Easy ways out of the pop-up: the X, a click outside it, or the Esc key (built into <dialog>).
-  const dlg = $("#fit-dialog");
-  dlg.addEventListener("click", (e) => {
-    const r = dlg.getBoundingClientRect();
-    const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
-    if (outside) dlg.close();
-  });
+  // Every filter updates the map and the list right away
+  document.querySelectorAll('input[name="medicaid"]').forEach((r) =>
+    r.addEventListener("change", () => { state.medicaid = r.value === "yes"; applyFilters(); }));
+  document.querySelectorAll('input[name="meds"]').forEach((r) =>
+    r.addEventListener("change", () => { state.meds = r.value; applyFilters(); }));
+  $("#has-chronic").addEventListener("change", (e) => { state.chronic = e.target.checked; applyFilters(); });
+  $("#has-va").addEventListener("change", (e) => { state.va = e.target.checked; applyFilters(); });
   document.querySelectorAll(".gb-need input").forEach((box) =>
-    box.addEventListener("change", () => {
-      state.need[box.value] = box.checked;
-      if (state.fips) showCounty(state.fips, { zoom: false });
-    }));
-  document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", () => { state.acted = true; setMode(r.value); }));
+    box.addEventListener("change", () => { state.need[box.value] = box.checked; applyFilters(); }));
+  $("#filters-open").addEventListener("click", () => openSheet(true));
+  $("#filters-close").addEventListener("click", () => openSheet(false));
+  $("#filters-done").addEventListener("click", () => {
+    openSheet(false);
+    $("#results").scrollIntoView({ behavior: "smooth" });
+  });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") openSheet(false); });
+  // Tapping anywhere outside the sheet closes it too
+  document.addEventListener("click", (e) => {
+    const body = $("#filter-body");
+    if (body.classList.contains("is-open") && !body.contains(e.target) && !$("#filters-open").contains(e.target)) openSheet(false);
+  });
 
   // Let people share a link like map.html?zip=32601 or map.html?zip=32601&medicaid=1
   const shared = params.get("zip");

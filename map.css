@@ -117,59 +117,11 @@
   .gb-amount { grid-row: auto; }
 }
 
-/* Medicaid question: reuses the homepage's tab style (.plan-search__tabs) */
-.gb-mode { display: flex; flex-wrap: wrap; margin-bottom: 14px; }
-.gb-mode legend { float: left; width: 100%; padding: 0; }
-.gb-mode label { flex: 1; text-align: center; }
 .gb-food-note { font-size: 0.95rem; color: var(--text-soft); }
 .gb-amount-text { font-size: 1.3rem; }
 
-/* prescriptions question */
-.gb-meds { margin-top: 12px; }
-.gb-meds label { display: block; font-weight: 700; color: var(--navy); font-size: 1rem; margin-bottom: 6px; }
-.gb-meds select {
-  width: 100%;
-  min-height: 52px;
-  padding: 0 12px;
-  font: inherit;
-  font-size: 1.05rem;
-  border: 2px solid #9aa7b2;
-  border-radius: 10px;
-  background: #fff;
-  color: var(--text);
-}
 .gb-advice { margin-bottom: 18px; }
 
-/* no-prescriptions pop-up */
-.gb-dialog {
-  max-width: 520px;
-  width: calc(100% - 32px);
-  border: 0;
-  border-radius: var(--radius);
-  padding: 28px;
-  text-align: center;
-  box-shadow: 0 24px 60px rgba(11, 37, 69, 0.35);
-}
-.gb-dialog::backdrop { background: rgba(11, 37, 69, 0.55); }
-.gb-dialog h2 { text-align: center; margin: 0 0 12px; padding: 0 40px; font-size: 1.6rem; }
-.gb-dialog p { font-size: 1.15rem; }
-.gb-dialog .btn--call { margin: 8px 0 4px; }
-.gb-dialog__small { font-size: 0.95rem !important; color: var(--text-soft); }
-.gb-dialog__close {
-  margin-top: 8px;
-  background: none;
-  border: 0;
-  font: inherit;
-  color: var(--teal);
-  text-decoration: underline;
-  cursor: pointer;
-}
-.gb-dialog__cta { font-weight: 800; color: var(--navy); margin: 16px 0 4px; }
-
-/* three choices: let them wrap on small cards */
-.gb-mode label { flex: 1 1 auto; padding: 10px 10px; font-size: 0.95rem; }
-.gb-mode label:first-of-type { border-radius: 8px 0 0 8px; }
-.gb-mode label:last-of-type { border-radius: 0 8px 8px 0; }
 .gb-home {
   margin-top: 8px !important;
   padding: 8px 12px;
@@ -194,15 +146,83 @@
 }
 .leaflet-tooltip.gb-city::before { display: none; }
 
-/* Must-include checkboxes (dental, eyewear, hearing aids) */
-.gb-need { border: 0; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
-.gb-need legend { font-weight: 700; color: var(--navy); font-size: 1rem; margin-bottom: 6px; padding: 0; }
-.gb-need label { display: inline-flex; align-items: center; gap: 6px; font-size: 1rem; cursor: pointer; }
-.gb-need input { width: 20px; height: 20px; accent-color: var(--teal, #0e7c86); }
 .gb-extras { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.95rem; margin: 4px 0; color: #33404d; }
 .gb-extra.on { background: #fff4cc; border-radius: 6px; padding: 0 6px; }
 .gb-tag.good { background: #dff3e4; color: #1d5b2c; }
 .gb-va { border-left: 4px solid var(--navy, #0b2545); }
-.gb-dialog__x-form { position: absolute; top: 8px; right: 8px; margin: 0; }
-.gb-dialog__x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eef1f4; color: var(--navy, #0b2545); font-size: 1.8rem; line-height: 1; cursor: pointer; }
-.gb-dialog__x:hover, .gb-dialog__x:focus-visible { background: #dfe5ea; }
+
+/* ---------- filter panel (Baymard-style: always-visible sidebar on computers) ---------- */
+.gb-group { border: 0; padding: 0; margin: 18px 0 0; }
+.gb-group legend { font-weight: 700; color: var(--navy); font-size: 1.05rem; margin-bottom: 8px; padding: 0; }
+.gb-group[hidden] { display: none; }
+.gb-filter-body input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+
+/* No / Yes switch */
+.gb-seg { display: grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--navy); border-radius: 10px; overflow: hidden; }
+.gb-seg label { text-align: center; padding: 10px; font-weight: 700; cursor: pointer; color: var(--navy); background: #fff; }
+.gb-seg input:checked + label { background: var(--navy); color: #fff; }
+.gb-seg input:focus-visible + label, .gb-chips input:focus-visible + label { outline: 3px solid #f2b705; outline-offset: -3px; }
+
+/* Prescription chips */
+.gb-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gb-chips label { padding: 8px 16px; border: 2px solid #9aa7b2; border-radius: 999px; font-weight: 600; cursor: pointer; background: #fff; }
+.gb-chips input:checked + label { border-color: var(--teal); background: var(--teal); color: #fff; }
+
+/* Checkboxes */
+.gb-checks label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 1.05rem; padding: 4px 0; cursor: pointer; }
+.gb-checks label[hidden] { display: none; }
+.gb-checks small { flex-basis: 100%; padding-left: 30px; color: var(--text-soft); font-size: 0.9rem; margin-top: -4px; }
+.gb-checks input { width: 22px; height: 22px; accent-color: var(--teal); }
+.gb-need { display: flex; flex-wrap: wrap; gap: 0 16px; }
+
+.gb-filters-btn, .gb-sheet-head, .gb-sheet-foot { display: none; }
+
+/* Filters you picked, as removable chips above the results */
+.gb-applied { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.gb-applied__chip { font: inherit; font-weight: 600; padding: 6px 12px; border-radius: 999px; border: 0; background: var(--teal-light); color: #075259; cursor: pointer; }
+.gb-applied__chip span { font-size: 1.2rem; margin-left: 4px; }
+.gb-applied__clear { font: inherit; background: none; border: 0; color: var(--teal); text-decoration: underline; cursor: pointer; }
+
+/* "Best fit" callout: part of the page, never on top of it */
+.gb-fit {
+  display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center;
+  background: #fff8e1; border: 2px solid #f2b705; border-radius: var(--radius); padding: 18px 22px; margin-bottom: 18px;
+}
+.gb-fit__title { display: block; font-size: 1.3rem; color: var(--navy); margin-bottom: 4px; }
+.gb-fit p { margin: 0 0 6px; font-size: 1.1rem; }
+.gb-fit__cta { font-weight: 800; color: var(--navy); }
+.gb-fit small { color: var(--text-soft); }
+
+/* Call bar at the bottom of the screen */
+.gb-callbar {
+  position: sticky; bottom: 0; z-index: 900;
+  display: flex; justify-content: center; align-items: center; gap: 16px; flex-wrap: wrap;
+  padding: 10px 16px; background: var(--navy); color: #fff; font-weight: 700;
+}
+.gb-callbar[hidden] { display: none; }
+.gb-callbar .btn--call { padding: 8px 20px; }
+
+/* ---------- phones: filters slide up as a sheet ---------- */
+@media (max-width: 760px) {
+  .plan-search.gb-search { -webkit-backdrop-filter: none; backdrop-filter: none; } /* blur would trap the sheet inside the card */
+  .gb-filters-btn {
+    display: block; width: 100%; margin-top: 12px; padding: 12px; font: inherit; font-weight: 700; font-size: 1.05rem;
+    color: var(--navy); background: #fff; border: 2px solid var(--navy); border-radius: 10px; cursor: pointer;
+  }
+  .gb-filter-body {
+    display: none; position: fixed; left: 0; right: 0; bottom: 0; max-height: 85vh; overflow-y: auto; z-index: 3000;
+    background: #fff; border-radius: 18px 18px 0 0; padding: 0 20px; box-shadow: 0 -12px 40px rgba(11, 37, 69, 0.3);
+  }
+  .gb-filter-body.is-open { display: block; animation: gb-up 0.25s ease-out; }
+  .gb-sheet-head { display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; background: #fff; padding: 14px 0 6px; font-size: 1.2rem; color: var(--navy); }
+  .gb-sheet-x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eef1f4; font-size: 1.8rem; cursor: pointer; }
+  .gb-sheet-foot { display: block; position: sticky; bottom: 0; background: #fff; padding: 14px 0 18px; margin-top: 18px; }
+  .gb-sheet-foot .btn { width: 100%; }
+  body.gb-sheet-open { overflow: hidden; }
+  body.gb-sheet-open::after { content: ""; position: fixed; inset: 0; background: rgba(11, 37, 69, 0.45); z-index: 2999; }
+  .gb-fit { grid-template-columns: 1fr; }
+  .gb-callbar span { display: none; }
+  .gb-callbar .btn--call { width: 100%; text-align: center; }
+}
+@keyframes gb-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .gb-filter-body.is-open { animation: none; } }
