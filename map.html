@@ -110,42 +110,63 @@
                     <div id="map"></div>
 
                     <!-- Frosted glass search card over the map, same style as the homepage plan search -->
-                    <form class="plan-search gb-search" id="zip-form" role="search" aria-label="Find givebacks by ZIP code">
-                        <!-- Same tab style as the homepage's Medicare / Health Marketplace tabs -->
-                        <fieldset class="plan-search__tabs gb-mode">
-                            <legend class="gb-search__label">Which fits you best?</legend>
-                            <input type="radio" id="mode-giveback" name="mode" value="giveback" checked />
-                            <label for="mode-giveback">Medicare only</label>
-                            <input type="radio" id="mode-csnp" name="mode" value="csnp" />
-                            <label for="mode-csnp">Chronic condition</label>
-                            <input type="radio" id="mode-va" name="mode" value="va" />
-                            <label for="mode-va">VA or TRICARE</label>
-                            <input type="radio" id="mode-dsnp" name="mode" value="dsnp" />
-                            <label for="mode-dsnp">Medicaid too</label>
-                        </fieldset>
-                        <label class="sr-only" for="zip-input">ZIP code</label>
+                    <!-- Filter panel: beside the map on computers, a slide-up sheet on phones.
+                         Every change updates the map and the plan list right away. -->
+                    <form class="plan-search gb-search" id="zip-form" role="search" aria-label="Find plans by ZIP code">
+                        <label class="gb-search__label" for="zip-input">Your ZIP code</label>
                         <div class="plan-search__row">
                             <input id="zip-input" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}"
                                 maxlength="5" placeholder="Enter your ZIP" autocomplete="postal-code"
                                 aria-describedby="zip-help" />
                             <button class="btn btn--search" type="submit">Search</button>
                         </div>
-                        <p id="zip-help" class="plan-search__hint">5 numbers, like 32601. Or tap a county on the map.</p>
-                        <fieldset class="gb-need">
-                            <legend>Must include (optional):</legend>
-                            <label><input type="checkbox" id="need-dental" value="dental" /> Dental</label>
-                            <label><input type="checkbox" id="need-vision" value="vision" /> Eyewear</label>
-                            <label><input type="checkbox" id="need-hearing" value="hearing" /> Hearing aids</label>
-                        </fieldset>
-                        <div class="gb-meds" id="meds-row">
-                            <label for="meds">How many prescriptions do you take?</label>
-                            <select id="meds" name="meds">
-                                <option value="">Choose one (optional)</option>
-                                <option value="0">None</option>
-                                <option value="1">1 to 4</option>
-                                <option value="5">5 to 9</option>
-                                <option value="10">10 or more</option>
-                            </select>
+                        <p id="zip-help" class="plan-search__hint">5 numbers, like 32601. Or tap a state on the map.</p>
+                        <button type="button" class="gb-filters-btn" id="filters-open" aria-controls="filter-body" aria-expanded="false">
+                            Filters <span id="filters-count"></span></button>
+
+                        <div class="gb-filter-body" id="filter-body">
+                            <div class="gb-sheet-head">
+                                <strong>Filters</strong>
+                                <button type="button" class="gb-sheet-x" id="filters-close" aria-label="Close filters">&times;</button>
+                            </div>
+
+                            <fieldset class="gb-group">
+                                <legend>Do you have Medicaid too?</legend>
+                                <div class="gb-seg">
+                                    <input type="radio" id="medicaid-no" name="medicaid" value="no" checked />
+                                    <label for="medicaid-no">No</label>
+                                    <input type="radio" id="medicaid-yes" name="medicaid" value="yes" />
+                                    <label for="medicaid-yes">Yes</label>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="gb-group" id="meds-row">
+                                <legend>How many prescriptions do you take?</legend>
+                                <div class="gb-chips">
+                                    <input type="radio" id="meds-0" name="meds" value="0" /><label for="meds-0">None</label>
+                                    <input type="radio" id="meds-1" name="meds" value="1" /><label for="meds-1">1&ndash;4</label>
+                                    <input type="radio" id="meds-5" name="meds" value="5" /><label for="meds-5">5&ndash;9</label>
+                                    <input type="radio" id="meds-10" name="meds" value="10" /><label for="meds-10">10+</label>
+                                </div>
+                            </fieldset>
+
+                            <fieldset class="gb-group gb-checks">
+                                <legend>Any of these apply? (optional)</legend>
+                                <label><input type="checkbox" id="has-chronic" /> I have a chronic condition
+                                    <small>like diabetes, heart failure or COPD</small></label>
+                                <label id="va-row"><input type="checkbox" id="has-va" /> I have VA or TRICARE</label>
+                            </fieldset>
+
+                            <fieldset class="gb-group gb-checks gb-need">
+                                <legend>Must include (optional)</legend>
+                                <label><input type="checkbox" id="need-dental" value="dental" /> Dental</label>
+                                <label><input type="checkbox" id="need-vision" value="vision" /> Eyewear</label>
+                                <label><input type="checkbox" id="need-hearing" value="hearing" /> Hearing aids</label>
+                            </fieldset>
+
+                            <div class="gb-sheet-foot">
+                                <button type="button" class="btn btn--search" id="filters-done">Show results</button>
+                            </div>
                         </div>
                     </form>
                 </div>
@@ -231,15 +252,11 @@
     </footer>
 
     <!-- Pop-up for people with no prescriptions (a real dialog, not a browser alert, so it's readable and accessible) -->
-    <dialog id="fit-dialog" class="gb-dialog" aria-labelledby="fit-title">
-            <form method="dialog" class="gb-dialog__x-form"><button class="gb-dialog__x" type="submit" aria-label="Close">&times;</button></form>
-        <h2 id="fit-title"></h2>
-        <p id="fit-text"></p>
-        <p class="gb-dialog__cta">Speak to a licensed representative now.</p>
-        <a class="btn btn--call" href="tel:+18557992538"><span>Call 1-855-799-2538</span></a>
-        <p class="gb-dialog__small" id="fit-small"></p>
-        <form method="dialog"><button class="gb-dialog__close" type="submit">No thanks, keep browsing</button></form>
-    </dialog>
+    <!-- Slim call bar that stays at the bottom of the screen once someone looks at plans -->
+    <div class="gb-callbar" id="callbar" hidden>
+        <span>Speak to a licensed representative now.</span>
+        <a class="btn btn--call" href="tel:+18557992538">Call 1-855-799-2538</a>
+    </div>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="map.js"></script>
