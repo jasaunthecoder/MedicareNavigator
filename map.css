@@ -96,7 +96,7 @@
   gap: 4px 18px;
   align-items: center;
 }
-.gb-amount { grid-row: span 3; font-size: 1.9rem; font-weight: 800; color: var(--navy); line-height: 1.1; }
+.gb-amount { grid-row: span 4; font-size: 1.9rem; font-weight: 800; color: var(--navy); line-height: 1.1; }
 .gb-amount small { display: block; font-size: 0.95rem; color: var(--text-soft); font-weight: 500; }
 .gb-plan-name { font-weight: 700; font-size: 1.15rem; color: var(--navy); }
 .gb-plan-meta { color: var(--text-soft); font-size: 1rem; }
@@ -126,3 +126,52 @@
   .gb-plan { grid-template-columns: 1fr; }
   .gb-amount { grid-row: auto; }
 }
+
+/* Medicaid question: reuses the homepage's tab style (.plan-search__tabs) */
+.gb-mode { display: flex; flex-wrap: wrap; margin-bottom: 14px; }
+.gb-mode legend { float: left; width: 100%; padding: 0; }
+.gb-mode label { flex: 1; text-align: center; }
+.gb-food-note { font-size: 0.95rem; color: var(--text-soft); }
+.gb-amount-text { font-size: 1.3rem; }
+
+/* prescriptions question */
+.gb-meds { margin-top: 12px; }
+.gb-meds label { display: block; font-weight: 700; color: var(--navy); font-size: 1rem; margin-bottom: 6px; }
+.gb-meds select {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 12px;
+  font: inherit;
+  font-size: 1.05rem;
+  border: 2px solid #9aa7b2;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+}
+.gb-advice { margin-bottom: 18px; }
+
+/* no-prescriptions pop-up */
+.gb-dialog {
+  max-width: 520px;
+  width: calc(100% - 32px);
+  border: 0;
+  border-radius: var(--radius);
+  padding: 28px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(11, 37, 69, 0.35);
+}
+.gb-dialog::backdrop { background: rgba(11, 37, 69, 0.55); }
+.gb-dialog h2 { text-align: center; margin: 0 0 12px; font-size: 1.6rem; }
+.gb-dialog p { font-size: 1.15rem; }
+.gb-dialog .btn--call { margin: 8px 0 4px; }
+.gb-dialog__small { font-size: 0.95rem !important; color: var(--text-soft); }
+.gb-dialog__close {
+  margin-top: 8px;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: var(--teal);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.gb-dialog__cta { font-weight: 800; color: var(--navy); margin: 16px 0 4px; }

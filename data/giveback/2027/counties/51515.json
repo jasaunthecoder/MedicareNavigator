@@ -1,1 +1,1 @@
-{"fips":"51515","county":"Bedford","state":"VA","max":52.0,"plans":[{"name":"Humana USAA Honor Giveback (Regional PPO)","company":"Humana","id":"R0110-006-0","type":"Regional PPO","amount":52.0}]}
+{"fips":"51515","county":"Bedford","state":"VA","givebackMax":52.0,"foodMax":0,"giveback":[{"name":"Humana USAA Honor Giveback (Regional PPO)","company":"Humana","id":"R0110-006-0","type":"Regional PPO","amount":52.0}],"dsnp":[]}

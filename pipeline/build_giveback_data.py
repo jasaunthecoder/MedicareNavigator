@@ -3,19 +3,22 @@ Part B Giveback Map: data pipeline
 ==================================
 
 What this script does, in plain words:
-    It reads the free Medicare plan files that CMS publishes every year,
-    finds every Medicare Advantage plan that gives money back on the
-    Part B premium (the "giveback"), figures out which counties each plan
-    is sold in, and writes small JSON files the map page can load.
+    It reads the free Medicare plan files that CMS publishes every year and
+    builds two lists for every county:
+      - "giveback": plans that give money back on the Part B premium
+        (for people with Medicare only)
+      - "dsnp": Dual Special Needs Plans (for people with Medicare AND
+        Medicaid) and how much their food card / grocery allowance is
+    Then it writes small JSON files the map page can load.
 
 The steps (each one is a function below):
     1. EXTRACT    Open the CMS zip and read the 4 files we need.
-    2. CLEAN      Keep only plans that have a giveback and that anyone can
-                  join (drop employer/union-only plans).
+    2. CLEAN      Drop employer/union-only plans, work out each plan's
+                  giveback and monthly food card amount, and keep the plans
+                  that belong on one of the two lists.
     3. JOIN       Connect each plan to its counties (CMS uses "SSA" county
                   codes, maps use "FIPS" codes, so we translate).
-    4. AGGREGATE  For each county, list its giveback plans and the highest
-                  amount.
+    4. AGGREGATE  For each county, list the plans and the highest amounts.
     5. LOAD       Write JSON files into data/giveback/<year>/ for the website.
 
 Run it (from the repo's top folder):
@@ -50,6 +53,11 @@ PLAN_TYPES = {
     "09": "PFFS",
     "31": "Regional PPO",
 }
+# Combined-benefit package columns in Section D (there are up to 5 packages per plan)
+COMBO_FIELDS = ["grp_name", "19b_ssbci_nm_cats", "max_plan_ben_amt", "max_plan_period"]
+# How many months each "periodicity" code covers (from the data dictionary). 6 = "Other" (unknown).
+PERIOD_MONTHS = {"1": 36, "2": 24, "3": 12, "4": 6, "5": 3, "7": 1}
+
 SNP_TYPES = {"1": "Institutional", "3": "Dual-Eligible", "4": "Chronic Condition"}
 
 STATE_NAMES = {
@@ -87,9 +95,14 @@ def extract(year: int) -> dict[str, pd.DataFrame]:
                 "bid_id", "pbp_a_plan_name", "pbp_a_org_marketing_name", "pbp_a_plan_type",
                 "pbp_a_eghp_yn", "pbp_a_special_need_flag", "pbp_a_special_need_plan_type",
             ]),
-            # Section D: the giveback question (yn: 1 = yes, 2 = no) and the monthly amount
+            # Section D: the giveback question (yn: 1 = yes, 2 = no) and the monthly amount,
+            # plus "combined benefit" packages (like a grocery + over-the-counter allowance card)
             "premiums": read_tab(zf, "pbp_Section_D.txt", [
                 "bid_id", "pbp_d_mco_pay_reduct_yn", "pbp_d_mco_pay_reduct_amt",
+            ] + [f"pbp_d_combo_{f}_{i}" for i in range(1, 6) for f in COMBO_FIELDS]),
+            # Special supplemental benefits (SSBCI): "Food and Produce" is the food card
+            "food": read_tab(zf, "pbp_b13i_b19b_services_vbid_ssbci.txt", [
+                "bid_id", "pbp_b13i_fd_bendesc_yn", "pbp_b13i_fd_maxplan_amt", "pbp_b13i_fd_maxplan_per",
             ]),
             # PlanArea: one row per plan per county it is sold in (big file, ~170 MB)
             "areas": read_tab(zf, "PlanArea.txt", [
@@ -106,25 +119,71 @@ def extract(year: int) -> dict[str, pd.DataFrame]:
 
 
 # ------------------------------------------------------------------ 2. CLEAN
+def food_card(data: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Work out each plan's food card amount, per month.
+
+    Plans file it one of two ways:
+      a) on its own: "Food and Produce, up to $X every <period>"
+      b) inside a combined package with other things (often over-the-counter items),
+         e.g. "Healthy Options Allowance: $1,500 every year" that covers food AND more.
+    """
+    food = data["food"]
+    food = food[food["pbp_b13i_fd_bendesc_yn"] == "1"].copy()
+    food["amt"] = pd.to_numeric(food["pbp_b13i_fd_maxplan_amt"], errors="coerce")
+    food["months"] = food["pbp_b13i_fd_maxplan_per"].map(PERIOD_MONTHS)
+    food["label"] = "Food and produce"
+    food["combined"] = False
+    alone = food[["bid_id", "amt", "months", "label", "combined"]]
+
+    # Combined packages that include category 13i1 (Food and Produce)
+    d = data["premiums"]
+    packs = []
+    for i in range(1, 6):
+        cols = [f"pbp_d_combo_{f}_{i}" for f in COMBO_FIELDS]
+        if not all(c in d.columns for c in cols):
+            continue
+        p = d[["bid_id"] + cols].copy()
+        p.columns = ["bid_id", "label", "cats", "amt", "period"]
+        p = p[p["cats"].fillna("").str.contains(r"(?:^|;)13i1\|")]
+        p["amt"] = pd.to_numeric(p["amt"], errors="coerce")
+        p["months"] = p["period"].map(PERIOD_MONTHS)
+        # "combined" = the package also covers things other than food
+        p["combined"] = p["cats"].str.count(";") > 1
+        packs.append(p[["bid_id", "amt", "months", "label", "combined"]])
+    combo = pd.concat(packs) if packs else alone.iloc[0:0]
+    combo = combo[combo["bid_id"].isin(food["bid_id"])]
+
+    allrows = pd.concat([alone, combo], ignore_index=True)
+    allrows["monthly"] = (allrows["amt"] / allrows["months"]).round(2)
+    allrows = allrows.sort_values("monthly", ascending=False, na_position="last")
+    best = allrows.drop_duplicates("bid_id")  # one food card per plan: the biggest known amount
+    print(f"           {len(food):,} plans offer a food card; "
+          f"{best['monthly'].gt(0).sum():,} list a dollar amount")
+    return best.set_index("bid_id")
+
+
 def clean(data: dict[str, pd.DataFrame]) -> pd.DataFrame:
-    print("2. CLEAN    keeping giveback plans open to individuals")
+    print("2. CLEAN    keeping plans open to individuals")
     plans = data["plans"].merge(data["premiums"], on="bid_id", how="inner")
-    plans = plans[plans["pbp_d_mco_pay_reduct_yn"] == "1"].copy()
-    print(f"           {len(plans):,} plans say yes to a giveback")
-
-    plans = plans[plans["pbp_a_eghp_yn"] != "1"]  # 1 = employer/union group only
-    print(f"           {len(plans):,} after dropping employer/union-only plans")
-
-    plans["amount"] = pd.to_numeric(plans["pbp_d_mco_pay_reduct_amt"], errors="coerce")
-    bad = plans["amount"].isna() | (plans["amount"] <= 0)
-    if bad.any():
-        print(f"           dropping {bad.sum()} plans with a missing or zero amount")
-    plans = plans[~bad]
+    plans = plans[plans["pbp_a_eghp_yn"] != "1"].copy()  # 1 = employer/union group only
+    print(f"           {len(plans):,} plans after dropping employer/union-only plans")
 
     plans["type"] = plans["pbp_a_plan_type"].map(PLAN_TYPES).fillna("Other")
     plans["snp"] = plans["pbp_a_special_need_plan_type"].map(SNP_TYPES).where(
         plans["pbp_a_special_need_flag"] == "1")
-    return plans
+    plans["is_dsnp"] = plans["snp"].eq("Dual-Eligible")
+
+    plans["amount"] = pd.to_numeric(plans["pbp_d_mco_pay_reduct_amt"], errors="coerce")
+    plans["has_giveback"] = plans["pbp_d_mco_pay_reduct_yn"].eq("1") & plans["amount"].gt(0)
+    print(f"           {plans['has_giveback'].sum():,} have a Part B giveback; "
+          f"{plans['is_dsnp'].sum():,} are D-SNPs (Medicare + Medicaid)")
+
+    food = food_card(data)
+    plans = plans.join(food[["monthly", "amt", "months", "label", "combined"]].add_prefix("food_"), on="bid_id")
+    plans["has_food"] = plans["bid_id"].isin(food.index)
+
+    keep = plans["has_giveback"] | plans["is_dsnp"]
+    return plans[keep]
 
 
 # ------------------------------------------------------------------- 3. JOIN
@@ -206,32 +265,49 @@ def join(plans: pd.DataFrame, data: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 
 # -------------------------------------------------------------- 4. AGGREGATE
+PERIOD_WORDS = {36: "every 3 years", 24: "every 2 years", 12: "a year", 6: "every 6 months",
+                3: "every 3 months", 1: "a month"}
+
+
+def plan_record(r, partial: bool) -> dict:
+    rec = {"name": r.pbp_a_plan_name, "company": r.pbp_a_org_marketing_name,
+           "id": r.bid_id.replace("_", "-"), "type": r.type}
+    if r.has_giveback:
+        rec["amount"] = round(float(r.amount), 2)
+    if isinstance(r.snp, str):
+        rec["snp"] = r.snp
+    if r.has_food:
+        food = {"label": r.food_label, "combined": bool(r.food_combined)}
+        if pd.notna(r.food_monthly) and r.food_monthly > 0:
+            food["monthly"] = float(r.food_monthly)
+            food["filed"] = f"${r.food_amt:,.2f} {PERIOD_WORDS.get(int(r.food_months), '')}".strip()
+        rec["food"] = food
+    if partial:
+        rec["partial"] = True
+    return rec
+
+
 def aggregate(joined: pd.DataFrame) -> dict[str, dict]:
     print("4. AGGREGATE one record per county")
     names = load_county_names().set_index("fips")["name"].to_dict()
     xw = load_crosswalk()
     statefips_to_abbr = dict(zip(xw["state_fips"], xw["state"]))
 
+    def food_sort(df):
+        return df.assign(_m=df["food_monthly"].fillna(-1)).sort_values(["_m", "pbp_a_plan_name"], ascending=[False, True])
+
     counties = {}
     for fips, grp in joined.groupby("fips"):
-        grp = grp.sort_values(["amount", "pbp_a_plan_name"], ascending=[False, True])
+        gb = grp[grp["has_giveback"] & ~grp["is_dsnp"]].sort_values(["amount", "pbp_a_plan_name"], ascending=[False, True])
+        ds = food_sort(grp[grp["is_dsnp"]])
         counties[fips] = {
             "fips": fips,
             "county": names.get(fips, fips),
             "state": statefips_to_abbr.get(fips[:2], ""),
-            "max": round(float(grp["amount"].max()), 2),
-            "plans": [
-                {
-                    "name": r.pbp_a_plan_name,
-                    "company": r.pbp_a_org_marketing_name,
-                    "id": r.bid_id.replace("_", "-"),
-                    "type": r.type,
-                    "amount": round(float(r.amount), 2),
-                    **({"snp": r.snp} if isinstance(r.snp, str) else {}),
-                    **({"partial": True} if r.partial else {}),
-                }
-                for r in grp.itertuples()
-            ],
+            "givebackMax": round(float(gb["amount"].max()), 2) if len(gb) else 0,
+            "foodMax": round(float(ds["food_monthly"].max()), 2) if ds["food_monthly"].notna().any() else 0,
+            "giveback": [plan_record(r, r.partial) for r in gb.itertuples()],
+            "dsnp": [plan_record(r, r.partial) for r in ds.itertuples()],
         }
     return counties
 
@@ -267,7 +343,9 @@ def load(counties: dict[str, dict], year: int) -> None:
         "planYear": year,
         "asOf": date.today().isoformat(),
         "source": f"CMS PBP Benefits {year} (cms.gov), Census 2020 ZIP-to-county file",
-        "counties": {f: [r["county"], r["state"], r["max"], len(r["plans"])] for f, r in counties.items()},
+        # per county: [name, state, highest giveback, # giveback plans, highest food card/month, # D-SNPs]
+        "counties": {f: [r["county"], r["state"], r["givebackMax"], len(r["giveback"]), r["foodMax"], len(r["dsnp"])]
+                     for f, r in counties.items()},
         "names": all_names,
     }
     (out / "summary.json").write_text(json.dumps(summary, separators=(",", ":")))
