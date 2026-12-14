@@ -175,3 +175,31 @@
   cursor: pointer;
 }
 .gb-dialog__cta { font-weight: 800; color: var(--navy); margin: 16px 0 4px; }
+
+/* three choices: let them wrap on small cards */
+.gb-mode label { flex: 1 1 auto; padding: 10px 10px; font-size: 0.95rem; }
+.gb-mode label:first-of-type { border-radius: 8px 0 0 8px; }
+.gb-mode label:last-of-type { border-radius: 0 8px 8px 0; }
+.gb-home {
+  margin-top: 8px !important;
+  padding: 8px 12px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: #fff;
+  border: 2px solid rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.gb-home:hover { background: var(--teal-light); }
+.leaflet-tooltip.gb-city {
+  background: rgba(255, 255, 255, 0.9);
+  border: 0;
+  box-shadow: none;
+  padding: 0 4px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--navy);
+}
+.leaflet-tooltip.gb-city::before { display: none; }

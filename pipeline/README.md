@@ -31,6 +31,8 @@ finished dishes land in `data/giveback/`, where the website picks them up.
 | `pbp-benefits-2027.zip` | Every Medicare plan's benefits for 2027, from CMS | [CMS Benefits Data](https://www.cms.gov/data-research/statistics-trends-and-reports/medicare-advantagepart-d-contract-and-enrollment-data/benefits-data) → "PBP Benefits-2027" (about 23 MB) |
 | `ssa_fips_state_county.csv` | Translates CMS county codes (SSA) to map county codes (FIPS) | NBER [SSA to FIPS crosswalk](https://www.nber.org/research/data/ssa-federal-information-processing-series-fips-state-and-county-crosswalk). This build used the 2018 version, copied from [this public repo](https://github.com/StanfordHPDS/medicare_fair_risk_adjustment/blob/main/safe_input/ssa_fips_state_county2018.csv) |
 | `zcta_county_2020.csv` | Which county (or counties) each ZIP code area is in | U.S. Census [2020 ZCTA-to-county file](https://www2.census.gov/geo/docs/maps-data/data/rel2020/zcta520/tab20_zcta520_county20_natl.txt) (save it with this name; the script reads either format). This build used the same Census data packaged in the [zctaCrosswalk](https://github.com/cran/zctaCrosswalk) R package |
+| `states.geojson` | State outlines for the first (whole country) view | [PublicaMundi us-states.json](https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json) |
+| `cities.csv` | Big cities, for the dots in the state view | [Plotly's top 1,000 US cities](https://raw.githubusercontent.com/plotly/datasets/master/us-cities-top-1k.csv) |
 | `counties.geojson` | County outlines for drawing the map | [Plotly's US counties file](https://raw.githubusercontent.com/plotly/datasets/master/geojson-counties-fips.json) (from the Census) |
 
 ## Run it
@@ -66,7 +68,7 @@ You should see 5 numbered steps print out, ending with `Done.` If you see a red
 3. **Join.** Connects each plan to its counties. CMS uses SSA county codes but maps and ZIP files
    use FIPS codes, so we translate with the crosswalk, like matching two spreadsheets with a VLOOKUP.
    If a code isn't in the crosswalk, it falls back to matching by state + county name.
-4. **Aggregate.** Groups by county into two lists: giveback plans (minus D-SNPs, since people
+4. **Aggregate.** Groups by county into three lists: C-SNPs (Chronic Condition Special Needs Plans, sorted by food card), plus giveback plans (minus D-SNPs, since people
    with Medicaid usually have their Part B paid by the state) and D-SNPs (sorted by food card).
    It also records the highest amount in each list, which colors the map.
 5. **Load.** Writes the JSON files the website reads. One small file per county means the page
