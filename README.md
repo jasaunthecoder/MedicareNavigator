@@ -2,18 +2,23 @@
 
 A Medicare help website for people 65+. It started as a hand-coded landing page and grew into a full site with an interactive **Part B Giveback & Food Card Map**, built from real government plan data.
 
-By **Jasaun Knight**: former Medicare agent, now training in data analytics (Per Scholas) and data engineering.
+By **Jasaun Knight**: former Medicare agent moving into tech as a developer and entrepreneur, training in data analytics (Per Scholas) and data engineering.
 
 ---
 
 ## Why I built it
 
-When I sold Medicare, people asked the same two questions every day:
+Two reasons:
 
-1. *"Can I get money back on my Social Security check?"* (a **Part B giveback**)
-2. *"Can I get that food card I saw on TV?"* (a **food / flex card**)
+1. **To move into tech.** I wanted a real project that shows I can build a website, work with messy public data and ship something people can use.
+2. **To start a side business.** The site is built to bring in people looking for Medicare help, so it can generate leads for insurance agencies.
 
-No free tool showed which plans offer these in each county. Medicare publishes the data every year, but it comes as a 23 MB zip of raw text files that most people can't use. So I built a pipeline that turns that data into a map anyone can click.
+I picked the topic from my time selling Medicare, when people asked the same two questions every day:
+
+- *"Can I get money back on my Social Security check?"* (a **Part B giveback**)
+- *"Can I get that food card I saw on TV?"* (a **food / flex card**)
+
+No free tool showed which plans offer these in each county. Medicare publishes the data every year, but it comes as a 23 MB zip of raw text files. So the map answers those questions, and the data pipeline behind it became the data engineering part of the project.
 
 ## How the project grew (git history)
 
