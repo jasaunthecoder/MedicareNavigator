@@ -11,3 +11,14 @@
   font-size: 1.2rem; color: var(--navy);
 }
 .article__small { font-size: 0.95rem !important; color: var(--text-soft); }
+.article h3 { margin-top: 24px; color: var(--navy); }
+.article ol { padding-left: 1.4em; }
+.article__table { width: 100%; border-collapse: collapse; margin: 16px 0 8px; font-size: 1.05rem; }
+.article__table th, .article__table td { border: 1px solid #d5dbe5; padding: 10px 12px; text-align: left; vertical-align: top; }
+.article__table th { background: #eef3fa; color: var(--navy); }
+@media (max-width: 640px) {
+  .article__table, .article__table tbody, .article__table tr, .article__table td { display: block; width: 100%; }
+  .article__table thead { display: none; }
+  .article__table tr { margin-bottom: 12px; border: 1px solid #d5dbe5; border-radius: 8px; }
+  .article__table td { border: none; border-bottom: 1px solid #eef1f5; }
+}
