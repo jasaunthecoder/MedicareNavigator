@@ -181,7 +181,19 @@ async function leafletReady() {
   if (typeof window.L === "undefined") throw new Error("Leaflet did not load");
 }
 
+// Computers: make the map fill the rest of the screen, so the map, filters and legend all show
+// without scrolling (at least 460px tall).
+function sizeMap() {
+  const el = document.getElementById("map");
+  if (window.matchMedia("(max-width: 760px)").matches) { el.style.height = ""; return; }
+  const top = el.getBoundingClientRect().top + window.scrollY;
+  el.style.height = Math.max(400, window.innerHeight - top - 12) + "px";
+  if (state.map) state.map.invalidateSize();
+}
+window.addEventListener("resize", sizeMap);
+
 async function drawMap() {
+  sizeMap();
   await leafletReady();
   const map = L.map("map", { minZoom: 3, maxZoom: 11, zoomSnap: 0.5, zoomControl: false });
   L.control.zoom({ position: "topright" }).addTo(map); // the filter card sits top-left
@@ -639,6 +651,12 @@ async function start() {
   document.querySelectorAll(".gb-need input").forEach((box) =>
     box.addEventListener("change", () => { state.need[box.value] = box.checked; applyFilters(); }));
   $("#filters-open").addEventListener("click", toggleFilters);
+  // Computers: the less-used filters fold under "More filters" so the card fits on the first screen
+  $("#more-btn").addEventListener("click", () => {
+    const open = $("#more-filters").classList.toggle("is-open");
+    $("#more-btn").setAttribute("aria-expanded", open);
+  });
+  if (state.chronic || state.va || Object.values(state.need).some(Boolean)) $("#more-btn").click();
   if (isPhone()) $(".gb-filters-btn__label").textContent = "Filters";
   $("#filters-close").addEventListener("click", () => openSheet(false));
   $("#filters-done").addEventListener("click", () => {
