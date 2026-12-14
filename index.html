@@ -76,14 +76,6 @@
                     </a>
                     <p class="call-note">Mon–Fri, 9 a.m.–6 p.m. ET</p>
 
-                    <form class="zip-form" action="#" aria-label="Search plans by zip code">
-                        <label for="zip">Or see plans in your area</label>
-                        <div class="zip-form__row">
-                            <input id="zip" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}"
-                                maxlength="5" placeholder="Enter ZIP code" autocomplete="postal-code" required />
-                            <button class="btn btn--secondary" type="submit">See Plans</button>
-                        </div>
-                    </form>
 
                     <ul class="checks">
                         <li>No cost to you</li>
@@ -92,9 +84,40 @@
                     </ul>
                 </div>
 
-                <div class="hero__image">
-                    <img src="images/hero-couple.jpg" alt="Smiling older couple standing together outdoors"
-                        width="900" height="900" />
+                <div class="hero__media">
+                    <div class="hero__image">
+                        <img src="images/hero-couple.jpg" alt="Smiling older couple standing together outdoors"
+                            width="900" height="900" />
+                    </div>
+
+                    <!-- Frosted plan search card (Jasaun's original design idea, rebuilt).
+                         The tabs are real radio buttons, so they work with a keyboard and screen readers. -->
+                    <form class="plan-search" action="#" aria-label="Search plans by ZIP code">
+                        <fieldset class="plan-search__tabs">
+                            <legend class="sr-only">Type of coverage</legend>
+                            <input type="radio" id="cov-medicare" name="coverage" value="medicare" checked />
+                            <label for="cov-medicare">Medicare</label>
+                            <input type="radio" id="cov-marketplace" name="coverage" value="marketplace" />
+                            <label for="cov-marketplace">Health Marketplace</label>
+                        </fieldset>
+
+                        <label class="sr-only" for="zip">ZIP code</label>
+                        <div class="plan-search__row">
+                            <input id="zip" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}"
+                                maxlength="5" placeholder="Enter your ZIP" autocomplete="postal-code" required />
+                            <button class="btn btn--search" type="submit">See All Plans</button>
+                        </div>
+
+                        <p class="plan-search__hint plan-search__hint--medicare">Medicare Advantage, Supplement and
+                            Part D plans for people 65+ or on Medicare.</p>
+                        <p class="plan-search__hint plan-search__hint--marketplace">Health Marketplace (ACA) plans for
+                            people under 65. Any savings depend on your household income.</p>
+
+                        <div class="plan-search__links">
+                            <span>e.g. 11234</span>
+                            <a href="tel:+18557992538">Help me choose a plan</a>
+                        </div>
+                    </form>
                 </div>
             </div>
         </section>
