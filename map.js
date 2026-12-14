@@ -587,11 +587,18 @@ function applyFilters() {
   $("#va-row").hidden = state.medicaid;
   const n = activeFilters().length;
   $("#filters-count").textContent = n ? `(${n})` : "";
+  updateMoreCount();
   if (changed) {
     drawLegend();
     recolor();
   }
   if (state.fips) showCounty(state.fips, { zoom: false });
+}
+
+// How many of the "more filters" are turned on, shown on the button so nothing checked is hidden
+function updateMoreCount() {
+  const on = [state.chronic, state.va, ...Object.values(state.need)].filter(Boolean).length;
+  $("#more-count").textContent = on ? `${on} on` : "";
 }
 
 // Phones: the filters open as a sheet from the bottom of the screen
@@ -657,9 +664,9 @@ async function start() {
     const open = $("#more-filters").classList.toggle("is-open");
     $("#more-btn").setAttribute("aria-expanded", open);
     $("#zip-form").classList.toggle("more-open", open);
-    $("#more-btn").firstChild.textContent = open ? "Fewer filters " : "More filters: chronic condition, VA, dental, eyewear, hearing ";
+    $(".gb-more-btn__main").textContent = open ? "Hide more filters" : "Show more filters";
   });
-  if (state.chronic || state.va || Object.values(state.need).some(Boolean)) $("#more-btn").click();
+  updateMoreCount();
   if (isPhone()) $(".gb-filters-btn__label").textContent = "Filters";
   $("#filters-close").addEventListener("click", () => openSheet(false));
   $("#filters-done").addEventListener("click", () => {

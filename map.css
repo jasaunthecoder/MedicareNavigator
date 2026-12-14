@@ -291,7 +291,6 @@
     display: block; width: 100%; margin-top: 12px; padding: 6px 8px; text-align: left; font: inherit; font-size: 0.92rem;
     font-weight: 700; color: var(--teal); background: none; border: 0; border-top: 1px solid #dfe5ea; cursor: pointer;
   }
-  .gb-more-btn[aria-expanded="true"] span { display: inline-block; transform: rotate(180deg); }
   .gb-more-filters { display: none; }
   .gb-more-filters.is-open { display: block; }
   .gb-map-wrap .gb-legend { max-width: 270px; padding: 8px 12px; font-size: 0.82rem; gap: 4px 12px; bottom: 24px; }
@@ -310,3 +309,18 @@
 }
 .gb-explainer { flex-basis: 100%; margin: 2px 0 0; font-size: 1rem; color: var(--text-soft); }
 .gb-explainer a { font-weight: 700; color: var(--teal); }
+
+/* "Show more filters": a real, easy-to-spot button (seniors may miss a small arrow) */
+@media (min-width: 761px) {
+  .gb-search .gb-more-btn {
+    display: block; width: 100%; min-height: 48px; margin-top: 12px; padding: 8px 12px; text-align: left;
+    font: inherit; color: var(--navy); background: #fff; border: 2px solid var(--teal); border-radius: 10px; cursor: pointer;
+  }
+  .gb-search .gb-more-btn:hover, .gb-search .gb-more-btn:focus-visible { background: var(--teal-light); }
+  .gb-more-btn__row { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.05rem; color: var(--teal); }
+  .gb-more-btn__main { flex: 1; }
+  .gb-more-btn__count:not(:empty) { background: var(--teal); color: #fff; font-size: 0.8rem; padding: 2px 8px; border-radius: 999px; }
+  .gb-more-btn__chev { width: 26px; height: 26px; fill: none; stroke: var(--teal); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+  .gb-more-btn[aria-expanded="true"] .gb-more-btn__chev { transform: rotate(180deg); }
+  .gb-more-btn small { display: block; font-size: 0.85rem; color: var(--text-soft); font-weight: 500; margin-top: 2px; }
+}
