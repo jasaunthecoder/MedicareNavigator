@@ -296,3 +296,15 @@
   .gb-more-filters.is-open { display: block; }
   .gb-map-wrap .gb-legend { max-width: 270px; padding: 8px 12px; font-size: 0.82rem; gap: 4px 12px; bottom: 24px; }
 }
+/* Keep the floating card and legend under the sticky menu bar when scrolling */
+@media (min-width: 761px) { .gb-map-wrap { isolation: isolate; z-index: 0; } }
+/* "More filters" opens as a second column beside the main filters, so the card never needs to scroll */
+@media (min-width: 761px) {
+  .plan-search.gb-search.more-open { width: 600px; }
+  .gb-search.more-open .gb-filter-body { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; align-items: start; }
+  .gb-search.more-open .gb-filter-body > fieldset:nth-of-type(1) { grid-column: 1; grid-row: 1; }
+  .gb-search.more-open #meds-row { grid-column: 1; grid-row: 2; }
+  .gb-search.more-open .gb-more-btn { grid-column: 1; grid-row: 3; }
+  .gb-search.more-open .gb-more-filters { grid-column: 2; grid-row: 1 / span 3; }
+  .gb-search.more-open .gb-chips label { padding: 5px 10px; }
+}
