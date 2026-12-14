@@ -4,270 +4,220 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Free Medicare Navigator | Medicare Help & Enrollment Guide</title>
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-    <!-- Google Fonts (example: Inter) -->
+    <title>Free Medicare Help | Talk to a Licensed Agent | Medicare Navigator</title>
+    <meta name="description"
+        content="Compare Medicare Advantage, Supplement and Part D plans in your area with free help from a licensed insurance agent. No cost, no obligation." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet" />
-    <!-- CSS -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
-    <link rel="stylesheet" href="assisted-enrollment.css" />
-
 </head>
 
 <body>
+    <a class="skip-link" href="#main">Skip to main content</a>
 
-    <main id="app">
-        <!-- content goes here -->
-        <header>
-            <nav class="top-nav">
-                <div class="card">
-                    <ul class="nav-inner">
-                        <li class="divider-item"><a href="tel:+7867501821"><i class="fa-solid fa-phone"></i></a></li>
-                        <li class="divider-item"><a class="phone" href="#"> 1-855-799-2538</a></li>
-                        <li class="divider-item"><a class="representative" href="tel:+7867501821">Mon - Fri, 9 a.m. - 6
-                                p.m.
-                                ET</a></li>
-                        <li><a><strong>Speak With a Licensed Agent</strong></a></li>
-                    </ul>
-                </div>
+    <!-- TOP BAR: phone + hours (kept from the original design, simplified) -->
+    <div class="top-bar">
+        <div class="container top-bar__inner">
+            <span class="top-bar__label">Speak with a licensed insurance agent</span>
+            <a class="top-bar__phone" href="tel:+18557992538">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                        d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" />
+                </svg>
+                1-855-799-2538
+            </a>
+            <span class="top-bar__hours">Mon–Fri, 9 a.m.–6 p.m. ET</span>
+        </div>
+    </div>
+
+    <!-- HEADER + NAV -->
+    <header class="site-header">
+        <div class="container site-header__inner">
+            <a class="brand" href="#">
+                <img src="images/logo.png" alt="Medicare Navigator" width="260" height="49" />
+            </a>
+
+            <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open menu" />
+            <label for="nav-toggle" class="nav-toggle__btn" aria-hidden="true">
+                <span></span><span></span><span></span>
+            </label>
+
+            <nav class="main-nav" aria-label="Main">
+                <ul>
+                    <li><a href="#">Medicare Advantage</a></li>
+                    <li><a href="#">Medicare Supplements</a></li>
+                    <li><a href="#">Part B Giveback</a></li>
+                    <li><a href="#">Grocery &amp; Flex Benefits</a></li>
+                    <li><a href="#">Turning 65</a></li>
+                    <li><a href="#faq">FAQ</a></li>
+                </ul>
             </nav>
-            <nav class="bottom-nav">
-                <div class="nav-inner">
-                    <div class="brand">
-                        <img class="logo" src="images/Main-logo-crop.svg" alt="Medicare Navigator">
-                        <span class="brand-text"><a href="#">EDICARENAVIGATOR.COM</a></span>
-                    </div>
-                    <ul class="inner-links">
-                        <li class="nav-item has-dropdown">
-                            <a class="nav-link" href="#">Part B Giveback Map <i class="fa-solid fa-angle-down"></i></a>
-                            <div class="dropdown-card" aria-label="Medicare menu">
-                                <a href="#">What is a Part b giveback</a>
-                                <a href="#">Giveback Companies</a>
-                                <a href="#">How much can you get back?</a>
-                            </div>
-                        </li>
+        </div>
+    </header>
 
-
-                        <li class="nav-item has-dropdown">
-                            <a class="nav-link" href="#">Food Card <i class="fa-solid fa-angle-down"></i></a>
-                            <div class="dropdown-card" aria-label="Medicare menu">
-                                <a href="#">What is a food card?</a>
-                                <a href="#">Food Card Plans</a>
-                                <a href="#">Eligibility</a>
-                            </div>
-                        </li>
-
-                        <li class="nav-item has-dropdown">
-                            <a class="nav-link" href="#">Medicare <i class="fa-solid fa-angle-down"></i></a>
-                            <div class="dropdown-card" aria-label="Medicare menu">
-                                <a href="#">What is medicare</a>
-                                <a href="#">Original Medicare</a>
-                                <a href="#">Medicare Advantage</a>
-                                <a href="#">Medicare Psrts A B C D explained</a>
-                                <a href="#">Enrollment Periods</a>
-                            </div>
-                        </li>
-
-                        <li class="nav-item has-dropdown">
-                            <a class="nav-link" href="#">Medicare Supplement Plans <i
-                                    class="fa-solid fa-angle-down"></i></a>
-                            <div class="dropdown-card" aria-label="Medicare menu">
-                                <a href="#">Compare Medicare Supplement Plans</a>
-                                <a href="#">Eligibility </a>
-                                <a href="#">Enrollment Periods</a>
-                                <a href="#">Medicare Parts A B C D Explained</a>
-                                <a href="#">Supplement Companies</a>
-                            </div>
-                        </li>
-
-                        <li class="nav-item"><a class="nav-link" href="#">FAQ <i class="fa-solid fa-angle-down"></i></a>
-                        </li>
-                    </ul>
-                    <div class="nav-utility">
-                        <form class="nav-search">
-                            <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                            <input type="search" placeholder="Search Medicare Topics"
-                                aria-label="Search Medicare Information">
-
-                        </form>
-                    </div>
-                </div>
-            </nav>
-        </header>
+    <main id="main">
+        <!-- HERO -->
         <section class="hero">
-            <div class="hero-inner">
-                <div class="hero-left">
-                    <h2>Find <span>Medicare</span> coverage in your zip code</h2>
-                    <p>Compare plans and see available options in your area</p>
-                    <ul>
-                        <li class="bullet-card"><i class="fa-solid fa-caret-right"></i> No cost to use</li>
-                        </li>
-                        <li class="bullet-card"><i class="fa-solid fa-caret-right"></i> Fast plan lookup</li>
-                        <li class="bullet-card"><i class="fa-solid fa-caret-right"></i> Licensed agent help</li>
+            <div class="container hero__inner">
+                <div class="hero__copy">
+                    <p class="eyebrow">Free, no-obligation Medicare help</p>
+                    <h1>Find the right Medicare plan, with a real person to help you choose</h1>
+                    <p class="lead">Our licensed insurance agents compare plans in your area and explain your options in
+                        plain English. It costs you nothing to call.</p>
+
+                    <a class="btn btn--call" href="tel:+18557992538">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                                d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z" />
+                        </svg>
+                        <span>Call 1-855-799-2538</span>
+                    </a>
+                    <p class="call-note">Mon–Fri, 9 a.m.–6 p.m. ET</p>
+
+                    <form class="zip-form" action="#" aria-label="Search plans by zip code">
+                        <label for="zip">Or see plans in your area</label>
+                        <div class="zip-form__row">
+                            <input id="zip" name="zip" type="text" inputmode="numeric" pattern="[0-9]{5}"
+                                maxlength="5" placeholder="Enter ZIP code" autocomplete="postal-code" required />
+                            <button class="btn btn--secondary" type="submit">See Plans</button>
+                        </div>
+                    </form>
+
+                    <ul class="checks">
+                        <li>No cost to you</li>
+                        <li>No obligation to enroll</li>
+                        <li>Licensed agents, not a call bot</li>
                     </ul>
                 </div>
-                <div class="hero-right"></div>
-                <div class="hero-plan-card">
-                    <div class="insurance-type-card">
-                        <button class="active card-button">Medicare</button>
-                        <button class="card-button">Health Marketplace</button>
-                    </div>
-                    <form class="zip-code-form">
-                        <input type="number" placeholder="Enter Your Zip">
-                        <button type="submit">See All Plans</button>
-                    </form>
-                    <div class="help-container">
-                        <a href="#"><i class="fa-solid fa-circle-arrow-right"></i> e.g, 11234</a>
-                        <a href="#"><i class="fa-solid fa-circle-arrow-right"></i> Help Me Choose a Plan</a>
-                    </div>
+
+                <div class="hero__image">
+                    <img src="images/hero-couple.jpg" alt="Smiling older couple standing together outdoors"
+                        width="900" height="900" />
                 </div>
             </div>
         </section>
-        <section class="assisted-enrollment">
 
-            <!-- Header -->
-            <div class="enrollment-header">
-                <h2>
-                    Get Help Enrolling In Medicare With A
-                    <span>Licensed Medicare Insurance Agent</span>
-                </h2>
-                <p>
-                    Speak with a licensed agent for personalized assistance at no cost to you!
-                </p>
-            </div>
-
-            <!-- Steps Container -->
-            <div class="enrollment-steps">
-
-                <!-- STEP 1 -->
-                <article class="step-card">
-                    <p class="step-kicker">STEP 1</p>
-                    <h3 class="step-title">Learn Medicare Options</h3>
-
-                    <div class="step-icon">
-                        <svg width="64" height="64" viewBox="0 0 96 96" fill="none" xmlns="http://www.w3.org/2000/svg"
-                            aria-hidden="true">
-
-                            <rect x="18" y="18" width="60" height="68" rx="8" fill="var(--icon-fill)"
-                                stroke="var(--icon-stroke)" stroke-width="4" />
-
-                            <rect x="32" y="8" width="32" height="20" rx="6" fill="#E1E6EB" stroke="var(--icon-stroke)"
-                                stroke-width="4" />
-
-                            <path d="M30 40 L36 46 L48 34" stroke="var(--icon-accent)" stroke-width="4"
-                                stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                        </svg>
-                    </div>
-
-
-
-
-                    <p class="step-desc">
-                        Free needs analysis assessment
-                    </p>
-
-                    <a class="step-call" href="tel:18557992538">
-                        <i class="fa-solid fa-phone" aria-hidden="true"></i>
-                        <p>Call Now: <span>1-855-799-2538</span></p>
-                    </a>
-                </article>
-
-                <!-- STEP 2 -->
-                <article class="step-card">
-                    <p class="step-kicker">STEP 2</p>
-                    <h3 class="step-title">Compare Plans</h3>
-
-                    <div class="step-icon">
-                        <svg width="64" height="64" viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg"
-                            aria-hidden="true">
-                            <!-- Shield body -->
-                            <path d="M48 6
-         L82 18
-         V46
-         C82 66 62 82 48 90
-         C34 82 14 66 14 46
-         V18
-         L48 6Z" fill="var(--icon-fill)" stroke="var(--icon-stroke)" stroke-width="4" stroke-linejoin="round" />
-
-                            <!-- Checkmark -->
-                            <path d="M34 48 L44 58 L64 36" stroke="var(--icon-accent)" stroke-width="6"
-                                stroke-linecap="round" stroke-linejoin="round" fill="none" />
-                        </svg>
-                    </div>
-
-
-                    <p class="step-desc">
-                        Guided recommendations based on your needs.
-                    </p>
-
-                    <a class="step-btn" href="#">
-                        View Available Plans
-                    </a>
-                </article>
-
-                <!-- STEP 3 (Agent Card Split) -->
-                <article class="step-card step-card--agent">
-                    <p class="step-kicker">STEP 3</p>
-                    <h3 class="step-title">Enroll in the Best Plan</h3>
-
-                    <div class="agent-split">
-
-                        <!-- Left: Copy + CTA -->
-                        <div class="agent-left">
-                            <h4>Speak to a Licensed Agent</h4>
-                            <p>
-                                Complete a quick FREE application right over the phone.
-                            </p>
-
-                            <a class="agent-btn" href="tel:18557992538">
-                                Call Now 1-855-799-2538
-                            </a>
-
-                            <p class="agent-hours">
-                                Mon – Fri, 9 a.m. – 6 p.m. ET
-                            </p>
-                        </div>
-
-                        <!-- Right: Agent Image -->
-                        <div class="agent-right">
-
-                        </div>
-                    </div>
-                </article>
-            </div>
-
-            <!-- Footer CTA -->
-            <div class="enrollment-footer">
-                <div class="footer-left">
-                    <h3>
-                        Licensed and experienced agents who specialize in <strong>Medicare</strong>
-                    </h3>
-                    <ul class="checklist">
-                        <li><i class="fa-solid fa-check"></i> All your options</li>
-                        <li><i class="fa-solid fa-check"></i> Answer your Medicare questions</li>
-                        <li><i class="fa-solid fa-check"></i> Help you enroll in the right plan</li>
-                    </ul>
+        <!-- TRUST STRIP -->
+        <section class="trust" aria-label="Why people trust us">
+            <div class="container trust__inner">
+                <div class="trust__item">
+                    <strong>Licensed agents</strong>
+                    <span>Licensed in the states we serve</span>
                 </div>
-
-                <div class="footer-right">
-                    <h3 class="fineprint">
-                        There is zero cost to speak with us and no obligation to enroll.
-                    </h3>
-
-                    <a class="primary-cta agent-btn" href="tel:18557992538">
-                        Get Medicare Help
-                        <i class="fa-solid fa-angles-right" aria-hidden="true"></i>
-                    </a>
+                <div class="trust__item">
+                    <strong>Multiple carriers</strong>
+                    <span>We compare plans from several insurance companies</span>
+                    <!-- Carrier names/logos (e.g. Humana, UnitedHealthcare) may only be shown once the agency
+                         is appointed with that carrier and has its written permission to use the logo. -->
                 </div>
+                <div class="trust__item">
+                    <strong>Not the government</strong>
+                    <span>We are an independent insurance agency</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3 STEPS -->
+        <section class="steps">
+            <div class="container">
+                <h2>How we help, in 3 simple steps</h2>
+                <ol class="steps__list">
+                    <li class="step">
+                        <span class="step__num">1</span>
+                        <h3>Tell us what matters</h3>
+                        <p>Your doctors, prescriptions and budget. We listen first.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step__num">2</span>
+                        <h3>Compare your options</h3>
+                        <p>We show you plans available in your ZIP code side by side.</p>
+                    </li>
+                    <li class="step">
+                        <span class="step__num">3</span>
+                        <h3>Enroll with confidence</h3>
+                        <p>If you find a plan you like, we help you apply over the phone.</p>
+                    </li>
+                </ol>
+                <div class="center">
+                    <a class="btn btn--call" href="tel:+18557992538"><span>Call 1-855-799-2538</span></a>
+                </div>
+            </div>
+        </section>
+
+        <!-- POPULAR TOPICS (kept giveback + grocery topics, with honest wording) -->
+        <section class="topics" id="faq">
+            <div class="container">
+                <h2>Popular questions we help with</h2>
+                <div class="topics__grid">
+                    <article class="topic">
+                        <h3>Part B Giveback</h3>
+                        <p>Some Medicare Advantage plans may lower the Part B premium taken from your Social Security.
+                            We can check if any plans in your area offer it.</p>
+                        <a href="#">What is the Part B giveback?</a>
+                    </article>
+                    <article class="topic">
+                        <h3>Grocery &amp; flex benefits</h3>
+                        <p>Some plans include an allowance card for groceries or over-the-counter items, often for
+                            people who qualify for extra help.</p>
+                        <a href="#">Who qualifies for a grocery benefit?</a>
+                    </article>
+                    <article class="topic">
+                        <h3>Medicare Supplements</h3>
+                        <p>Supplement (Medigap) plans help pay costs Original Medicare doesn't cover, like
+                            deductibles and coinsurance.</p>
+                        <a href="#">Compare Plan G and Plan N</a>
+                    </article>
+                    <article class="topic">
+                        <h3>Turning 65</h3>
+                        <p>Learn when to sign up, which parts you need, and how to avoid late penalties.</p>
+                        <a href="#">Your Medicare checklist</a>
+                    </article>
+                </div>
+                <p class="small-note">Benefits such as the Part B giveback and grocery or flex allowances vary by
+                    plan and area and are not available on every plan. Eligibility rules apply.</p>
+            </div>
+        </section>
+
+        <!-- FINAL CTA -->
+        <section class="cta-band">
+            <div class="container cta-band__inner">
+                <div>
+                    <h2>Questions about Medicare? Talk to a licensed agent today.</h2>
+                    <p>There's no cost to speak with us and no obligation to enroll.</p>
+                </div>
+                <a class="btn btn--call btn--light" href="tel:+18557992538"><span>Call 1-855-799-2538</span></a>
             </div>
         </section>
     </main>
 
-    <!-- JS -->
-    <script src="index.js" defer></script>
+    <!-- FOOTER + COMPLIANCE -->
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer__top">
+                <img src="images/logo.png" alt="Medicare Navigator" width="200" height="38" class="footer__logo" />
+                <ul class="footer__links">
+                    <li><a href="#">About Us</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Terms of Use</a></li>
+                    <li><a href="#">Contact</a></li>
+                </ul>
+            </div>
+
+            <!-- Replace the bracketed placeholders with the agency's real details before launch,
+                 and confirm the exact disclaimer wording with the agency's FMO/compliance team. -->
+            <div class="disclaimer">
+                <p><strong>We do not offer every plan available in your area.</strong> Currently we represent
+                    [#] organizations which offer [#] products in your area. Please contact Medicare.gov or
+                    1-800-MEDICARE to get information on all of your options.</p>
+                <p>Medicare Navigator is an independent insurance agency and is not connected with or endorsed by
+                    the U.S. government or the federal Medicare program. [Agency legal name], [Agency license
+                    number(s)].</p>
+                <p>&copy; 2026 Medicare Navigator. Design by Jasaun Knight.</p>
+            </div>
+        </div>
+    </footer>
 </body>
 
 </html>
