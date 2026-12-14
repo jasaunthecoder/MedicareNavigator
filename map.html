@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Part B Giveback Map | Find Medicare Plans That Lower Your Part B Premium</title>
+    <meta name="description"
+        content="Type your ZIP code to see Medicare Advantage plans in your county that give money back on your Part B premium, and how much." />
+
+    <!-- Leaflet: the free library that draws the interactive map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="map.css" />
+</head>
+
+<body>
+    <header class="gb-top">
+        <a class="gb-brand" href="index.html">MedicareNavigator.com</a>
+        <a class="gb-call-small" href="tel:18557992538"><i class="fa-solid fa-phone"></i> 1-855-799-2538</a>
+    </header>
+
+    <main class="gb-main">
+        <section class="gb-intro">
+            <h1>Part B Giveback Map</h1>
+            <p class="gb-lead">Some Medicare Advantage plans pay part of your Part B premium for you. That means more
+                money back in your Social Security check each month. Type your ZIP code to see the plans near you.</p>
+
+            <form class="gb-search" id="zip-form" role="search">
+                <label for="zip-input">Your ZIP code</label>
+                <div class="gb-search-row">
+                    <input id="zip-input" name="zip" type="text" inputmode="numeric" autocomplete="postal-code"
+                        maxlength="5" placeholder="e.g. 32601" aria-describedby="zip-help" />
+                    <button type="submit"><i class="fa-solid fa-magnifying-glass"></i> Search</button>
+                </div>
+                <p id="zip-help" class="gb-help">5 numbers. You can also tap any county on the map.</p>
+            </form>
+        </section>
+
+        <section id="results" class="gb-results" aria-live="polite"></section>
+
+        <section class="gb-map-wrap" aria-label="Map of counties colored by the highest giveback amount">
+            <div id="map"></div>
+            <div class="gb-legend" id="legend"></div>
+        </section>
+
+        <aside class="gb-cta">
+            <h2>Want help picking a plan?</h2>
+            <p>A licensed agent can check your doctors and prescriptions and explain your choices. There's no cost to
+                talk.</p>
+            <a class="gb-call-big" href="tel:18557992538"><i class="fa-solid fa-phone"></i> Call 1-855-799-2538</a>
+            <p class="gb-hours">Mon - Fri, 9 a.m. - 6 p.m.</p>
+        </aside>
+
+        <section class="gb-notes">
+            <h2>Good to know</h2>
+            <ul>
+                <li><strong>Benefits vary by plan and area.</strong> Amounts shown are what each plan filed with
+                    Medicare for plan year <span class="js-year">2027</span>. They can change, and a plan can only
+                    give back up to your Part B premium.</li>
+                <li>A ZIP code can cross county lines. If yours does, pick your county.</li>
+                <li>Some plans only cover part of a county. Those are marked "Covers part of this county".</li>
+                <li>Plans marked "Special Needs Plan" are only for people who qualify, such as people with certain
+                    health conditions or who also have Medicaid.</li>
+                <li>To get a giveback you must be enrolled in the plan and keep paying your Part B premium. The money
+                    usually shows up as a smaller deduction from your Social Security check.</li>
+            </ul>
+            <p class="gb-source">Data: Centers for Medicare &amp; Medicaid Services (CMS) Plan Benefit Package files,
+                plan year <span class="js-year">2027</span>. Updated <span id="as-of">soon</span>. ZIP code areas from
+                the U.S. Census Bureau (2020). MedicareNavigator.com is not connected with or endorsed by the U.S.
+                government or the federal Medicare program. This map lists plans from public CMS data; we may not offer
+                every plan shown. Please contact Medicare.gov or 1-800-MEDICARE to get information on all of your
+                options.</p>
+        </section>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="map.js"></script>
+</body>
+
+</html>

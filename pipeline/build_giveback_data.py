@@ -1,0 +1,315 @@
+"""
+Part B Giveback Map: data pipeline
+==================================
+
+What this script does, in plain words:
+    It reads the free Medicare plan files that CMS publishes every year,
+    finds every Medicare Advantage plan that gives money back on the
+    Part B premium (the "giveback"), figures out which counties each plan
+    is sold in, and writes small JSON files the map page can load.
+
+The steps (each one is a function below):
+    1. EXTRACT    Open the CMS zip and read the 4 files we need.
+    2. CLEAN      Keep only plans that have a giveback and that anyone can
+                  join (drop employer/union-only plans).
+    3. JOIN       Connect each plan to its counties (CMS uses "SSA" county
+                  codes, maps use "FIPS" codes, so we translate).
+    4. AGGREGATE  For each county, list its giveback plans and the highest
+                  amount.
+    5. LOAD       Write JSON files into data/giveback/<year>/ for the website.
+
+Run it (from the repo's top folder):
+    python pipeline/build_giveback_data.py --year 2027
+
+To refresh next year: download the new CMS zip into pipeline/raw/, then run
+the same command with the new year. Nothing else changes.
+
+Needs: Python 3.10+ and pandas  (pip install pandas)
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import zipfile
+from datetime import date
+from pathlib import Path
+
+import pandas as pd
+
+REPO = Path(__file__).resolve().parent.parent
+RAW = REPO / "pipeline" / "raw"
+OUT_ROOT = REPO / "data" / "giveback"
+
+# Plan type codes from the CMS data dictionary (PBP_Benefits_<year>_dictionary.xlsx)
+PLAN_TYPES = {
+    "01": "HMO",
+    "02": "HMO-POS",
+    "04": "Local PPO",
+    "09": "PFFS",
+    "31": "Regional PPO",
+}
+SNP_TYPES = {"1": "Institutional", "3": "Dual-Eligible", "4": "Chronic Condition"}
+
+STATE_NAMES = {
+    "Alabama": "AL", "Alaska": "AK", "Arizona": "AZ", "Arkansas": "AR", "California": "CA",
+    "Colorado": "CO", "Connecticut": "CT", "Delaware": "DE", "District of Columbia": "DC",
+    "Florida": "FL", "Georgia": "GA", "Hawaii": "HI", "Idaho": "ID", "Illinois": "IL",
+    "Indiana": "IN", "Iowa": "IA", "Kansas": "KS", "Kentucky": "KY", "Louisiana": "LA",
+    "Maine": "ME", "Maryland": "MD", "Massachusetts": "MA", "Michigan": "MI", "Minnesota": "MN",
+    "Mississippi": "MS", "Missouri": "MO", "Montana": "MT", "Nebraska": "NE", "Nevada": "NV",
+    "New Hampshire": "NH", "New Jersey": "NJ", "New Mexico": "NM", "New York": "NY",
+    "North Carolina": "NC", "North Dakota": "ND", "Ohio": "OH", "Oklahoma": "OK", "Oregon": "OR",
+    "Pennsylvania": "PA", "Rhode Island": "RI", "South Carolina": "SC", "South Dakota": "SD",
+    "Tennessee": "TN", "Texas": "TX", "Utah": "UT", "Vermont": "VT", "Virginia": "VA",
+    "Washington": "WA", "West Virginia": "WV", "Wisconsin": "WI", "Wyoming": "WY",
+    "Puerto Rico": "PR",
+}
+
+
+def read_tab(zf: zipfile.ZipFile, name: str, columns: list[str]) -> pd.DataFrame:
+    """Read one tab-separated file out of the CMS zip, as text (so codes like '01' keep their zero)."""
+    # CMS capitalizes file names differently from year to year, so match case-insensitively.
+    match = next(n for n in zf.namelist() if n.lower() == name.lower())
+    with zf.open(match) as f:
+        return pd.read_csv(f, sep="\t", dtype=str, encoding="latin-1", usecols=columns)
+
+
+# ---------------------------------------------------------------- 1. EXTRACT
+def extract(year: int) -> dict[str, pd.DataFrame]:
+    zip_path = RAW / f"pbp-benefits-{year}.zip"
+    print(f"1. EXTRACT  reading {zip_path.name}")
+    with zipfile.ZipFile(zip_path) as zf:
+        data = {
+            # Section A: who the plan is (name, company, type, employer-only?, special needs?)
+            "plans": read_tab(zf, "pbp_Section_A.txt", [
+                "bid_id", "pbp_a_plan_name", "pbp_a_org_marketing_name", "pbp_a_plan_type",
+                "pbp_a_eghp_yn", "pbp_a_special_need_flag", "pbp_a_special_need_plan_type",
+            ]),
+            # Section D: the giveback question (yn: 1 = yes, 2 = no) and the monthly amount
+            "premiums": read_tab(zf, "pbp_Section_D.txt", [
+                "bid_id", "pbp_d_mco_pay_reduct_yn", "pbp_d_mco_pay_reduct_amt",
+            ]),
+            # PlanArea: one row per plan per county it is sold in (big file, ~170 MB)
+            "areas": read_tab(zf, "PlanArea.txt", [
+                "bid_id", "county_code", "partial_flag", "eghp_flag", "county", "stcd",
+            ]),
+            # PlanRegionArea: Regional PPOs are sold by region (whole states), not county
+            "regions": read_tab(zf, "PlanRegionArea.txt", [
+                "bid_id", "region_type", "region", "eghp_flag",
+            ]),
+        }
+    for k, df in data.items():
+        print(f"           {k:<9} {len(df):>10,} rows")
+    return data
+
+
+# ------------------------------------------------------------------ 2. CLEAN
+def clean(data: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    print("2. CLEAN    keeping giveback plans open to individuals")
+    plans = data["plans"].merge(data["premiums"], on="bid_id", how="inner")
+    plans = plans[plans["pbp_d_mco_pay_reduct_yn"] == "1"].copy()
+    print(f"           {len(plans):,} plans say yes to a giveback")
+
+    plans = plans[plans["pbp_a_eghp_yn"] != "1"]  # 1 = employer/union group only
+    print(f"           {len(plans):,} after dropping employer/union-only plans")
+
+    plans["amount"] = pd.to_numeric(plans["pbp_d_mco_pay_reduct_amt"], errors="coerce")
+    bad = plans["amount"].isna() | (plans["amount"] <= 0)
+    if bad.any():
+        print(f"           dropping {bad.sum()} plans with a missing or zero amount")
+    plans = plans[~bad]
+
+    plans["type"] = plans["pbp_a_plan_type"].map(PLAN_TYPES).fillna("Other")
+    plans["snp"] = plans["pbp_a_special_need_plan_type"].map(SNP_TYPES).where(
+        plans["pbp_a_special_need_flag"] == "1")
+    return plans
+
+
+# ------------------------------------------------------------------- 3. JOIN
+def load_crosswalk() -> pd.DataFrame:
+    """CMS lists counties by SSA code; maps and ZIP files use FIPS. This file translates.
+    The first 2 digits of a FIPS county code are the state (12 = Florida)."""
+    xw = pd.read_csv(RAW / "ssa_fips_state_county.csv", dtype=str)
+    xw["ssacd"] = xw["ssacd"].str.zfill(5)
+    xw["fipscounty"] = xw["fipscounty"].str.zfill(5)
+    xw["state_fips"] = xw["fipscounty"].str[:2]
+    return xw
+
+
+def load_county_names() -> pd.DataFrame:
+    """Census county list (FIPS, state, name), used as a backup when an SSA code isn't in the crosswalk."""
+    gj = json.loads((RAW / "counties.geojson").read_text())
+    rows = [{"fips": f["properties"]["STATE"] + f["properties"]["COUNTY"],
+             "name": f["properties"]["NAME"]} for f in gj["features"]]
+    return pd.DataFrame(rows)
+
+
+def norm(name: str) -> str:
+    """'St. Johns County' -> 'saint johns' so names from different sources line up."""
+    n = name.lower().replace("st.", "saint").replace("ste.", "sainte")
+    n = re.sub(r"\b(county|parish|borough|census area|municipality|city and borough)\b", "", n)
+    return re.sub(r"[^a-z]", "", n)
+
+
+def join(plans: pd.DataFrame, data: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    print("3. JOIN     connecting plans to counties")
+    xw = load_crosswalk()
+    ssa_to_fips = dict(zip(xw["ssacd"], xw["fipscounty"]))
+    abbr_to_statefips = dict(zip(xw["state"], xw["state_fips"]))
+
+    # 3a. Normal plans: PlanArea lists their counties directly.
+    areas = data["areas"]
+    areas = areas[(areas["bid_id"].isin(plans["bid_id"])) & (areas["eghp_flag"] != "1")].copy()
+    areas["fips"] = areas["county_code"].str.zfill(5).map(ssa_to_fips)
+
+    # Backup: match by state + county name for codes the crosswalk doesn't know (newer counties).
+    missing = areas["fips"].isna()
+    if missing.any():
+        names = load_county_names()
+        names["key"] = names["fips"].str[:2] + names["name"].map(norm)
+        lookup = dict(zip(names["key"], names["fips"]))
+        keys = areas.loc[missing, "stcd"].map(abbr_to_statefips) + areas.loc[missing, "county"].map(norm)
+        areas.loc[missing, "fips"] = keys.map(lookup)
+        still = areas["fips"].isna()
+        print(f"           {missing.sum():,} county rows matched by name instead of code; "
+              f"{still.sum():,} could not be placed (left out)")
+        if still.any():
+            print("           not placed:", sorted(set(areas.loc[still, "county"] + ", " + areas.loc[still, "stcd"]))[:15])
+        areas = areas[~still]
+    areas["partial"] = areas["partial_flag"].eq("*")
+    county_rows = areas[["bid_id", "fips", "partial"]]
+
+    # 3b. Regional PPOs: their region names list whole states ("Illinois and Wisconsin").
+    regions = data["regions"]
+    regions = regions[(regions["region_type"] == "MA") & regions["bid_id"].isin(plans["bid_id"])]
+    # Use the real county list from the map file (the crosswalk also has "unknown county" codes like 12990).
+    all_fips = load_county_names()["fips"]
+    extra = []
+    for bid, region in zip(regions["bid_id"], regions["region"]):
+        states = [s.strip() for s in re.split(r",| and ", region) if s.strip()]
+        for s in states:
+            prefix = abbr_to_statefips.get(STATE_NAMES.get(s, ""))
+            if prefix is None:
+                print(f"           warning: unknown state '{s}' in region '{region}'")
+                continue
+            for f in all_fips[all_fips.str.startswith(prefix)]:
+                extra.append({"bid_id": bid, "fips": f, "partial": False})
+    if extra:
+        print(f"           {regions['bid_id'].nunique()} regional PPOs added across their whole states")
+        county_rows = pd.concat([county_rows, pd.DataFrame(extra)], ignore_index=True)
+
+    joined = county_rows.drop_duplicates(["bid_id", "fips"]).merge(plans, on="bid_id")
+    print(f"           {len(joined):,} plan-county pairs in {joined['fips'].nunique():,} counties")
+    return joined
+
+
+# -------------------------------------------------------------- 4. AGGREGATE
+def aggregate(joined: pd.DataFrame) -> dict[str, dict]:
+    print("4. AGGREGATE one record per county")
+    names = load_county_names().set_index("fips")["name"].to_dict()
+    xw = load_crosswalk()
+    statefips_to_abbr = dict(zip(xw["state_fips"], xw["state"]))
+
+    counties = {}
+    for fips, grp in joined.groupby("fips"):
+        grp = grp.sort_values(["amount", "pbp_a_plan_name"], ascending=[False, True])
+        counties[fips] = {
+            "fips": fips,
+            "county": names.get(fips, fips),
+            "state": statefips_to_abbr.get(fips[:2], ""),
+            "max": round(float(grp["amount"].max()), 2),
+            "plans": [
+                {
+                    "name": r.pbp_a_plan_name,
+                    "company": r.pbp_a_org_marketing_name,
+                    "id": r.bid_id.replace("_", "-"),
+                    "type": r.type,
+                    "amount": round(float(r.amount), 2),
+                    **({"snp": r.snp} if isinstance(r.snp, str) else {}),
+                    **({"partial": True} if r.partial else {}),
+                }
+                for r in grp.itertuples()
+            ],
+        }
+    return counties
+
+
+def load_zip_index() -> dict[str, list[str]]:
+    """Census 2020 ZIP-code-area to county file. Some ZIPs cross county lines, so a ZIP can list 2+ counties."""
+    path = RAW / "zcta_county_2020.csv"
+    z = pd.read_csv(path, dtype=str, sep=None, engine="python")
+    # Accept either the original Census column names or short ones.
+    z = z.rename(columns={"GEOID_ZCTA5_20": "zcta", "GEOID_COUNTY_20": "county_fips"})
+    z = z.dropna(subset=["zcta", "county_fips"])
+    return z.groupby("zcta")["county_fips"].apply(lambda s: sorted(set(s))).to_dict()
+
+
+# ------------------------------------------------------------------- 5. LOAD
+def load(counties: dict[str, dict], year: int) -> None:
+    out = OUT_ROOT / str(year)
+    (out / "counties").mkdir(parents=True, exist_ok=True)
+    for old in (out / "counties").glob("*.json"):
+        old.unlink()  # start clean so counties that lost their givebacks disappear
+    print(f"5. LOAD     writing JSON to {out.relative_to(REPO)}")
+
+    for fips, rec in counties.items():
+        (out / "counties" / f"{fips}.json").write_text(json.dumps(rec, separators=(",", ":")))
+
+    # Names for every county (even ones with no givebacks), so the page can always say where you are.
+    xw = load_crosswalk()
+    statefips_to_abbr = dict(zip(xw["state_fips"], xw["state"]))
+    names = load_county_names()
+    all_names = {r.fips: [r.name, statefips_to_abbr.get(r.fips[:2], "")] for r in names.itertuples()}
+
+    summary = {
+        "planYear": year,
+        "asOf": date.today().isoformat(),
+        "source": f"CMS PBP Benefits {year} (cms.gov), Census 2020 ZIP-to-county file",
+        "counties": {f: [r["county"], r["state"], r["max"], len(r["plans"])] for f, r in counties.items()},
+        "names": all_names,
+    }
+    (out / "summary.json").write_text(json.dumps(summary, separators=(",", ":")))
+
+    (out / "zips.json").write_text(json.dumps(load_zip_index(), separators=(",", ":")))
+    print(f"           {len(counties):,} county files, summary.json, zips.json")
+
+
+def simplify_map() -> None:
+    """Shrink the county shapes file: round coordinates to ~100 m, which is plenty for a state view."""
+    target = OUT_ROOT / "counties.geojson"
+    gj = json.loads((RAW / "counties.geojson").read_text())
+
+    def rnd(coords):
+        if isinstance(coords[0], (int, float)):
+            return [round(coords[0], 3), round(coords[1], 3)]
+        out = [rnd(c) for c in coords]
+        if out and isinstance(out[0][0], (int, float)):  # a ring: drop repeated points
+            out = [p for i, p in enumerate(out) if i == 0 or p != out[i - 1]]
+        return out
+
+    feats = [{"type": "Feature", "id": f["properties"]["STATE"] + f["properties"]["COUNTY"],
+              "properties": {}, "geometry": {"type": f["geometry"]["type"],
+                                              "coordinates": rnd(f["geometry"]["coordinates"])}}
+             for f in gj["features"]]
+    target.write_text(json.dumps({"type": "FeatureCollection", "features": feats}, separators=(",", ":")))
+    print(f"           counties.geojson {target.stat().st_size / 1e6:.1f} MB")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build the Part B Giveback Map data.")
+    parser.add_argument("--year", type=int, required=True, help="plan year, e.g. 2027")
+    args = parser.parse_args()
+
+    data = extract(args.year)
+    plans = clean(data)
+    joined = join(plans, data)
+    counties = aggregate(joined)
+    load(counties, args.year)
+    simplify_map()
+    print("Done.")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,4 @@
+# Big raw data files for the giveback pipeline (see pipeline/README.md)
+pipeline/raw/*
+!pipeline/raw/.gitkeep
+__pycache__/
