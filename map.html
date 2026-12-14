@@ -118,6 +118,8 @@
                             <label for="mode-giveback">Medicare only</label>
                             <input type="radio" id="mode-csnp" name="mode" value="csnp" />
                             <label for="mode-csnp">Chronic condition</label>
+                            <input type="radio" id="mode-va" name="mode" value="va" />
+                            <label for="mode-va">VA or TRICARE</label>
                             <input type="radio" id="mode-dsnp" name="mode" value="dsnp" />
                             <label for="mode-dsnp">Medicaid too</label>
                         </fieldset>
@@ -129,6 +131,12 @@
                             <button class="btn btn--search" type="submit">Search</button>
                         </div>
                         <p id="zip-help" class="plan-search__hint">5 numbers, like 32601. Or tap a county on the map.</p>
+                        <fieldset class="gb-need">
+                            <legend>Must include (optional):</legend>
+                            <label><input type="checkbox" id="need-dental" value="dental" /> Dental</label>
+                            <label><input type="checkbox" id="need-vision" value="vision" /> Eyewear</label>
+                            <label><input type="checkbox" id="need-hearing" value="hearing" /> Hearing aids</label>
+                        </fieldset>
                         <div class="gb-meds" id="meds-row">
                             <label for="meds">How many prescriptions do you take?</label>
                             <select id="meds" name="meds">
@@ -166,6 +174,12 @@
                     <li><strong>If you have a chronic condition</strong> like diabetes, heart failure, COPD or
                         end-stage kidney disease, a Chronic Condition Special Needs Plan (C-SNP) may fit. A licensed
                         representative can check whether your condition qualifies.</li>
+                    <li><strong>If you have VA or TRICARE,</strong> joining a Medicare Advantage plan doesn't take
+                        those benefits away. TRICARE For Life needs you to keep Part B, so a giveback can lower what
+                        you pay for it. Plans with no drug coverage are made for people who get prescriptions from VA or
+                        TRICARE.</li>
+                    <li><strong>Dental, eyewear and hearing aid amounts</strong> are the most a plan pays toward them,
+                        as filed with Medicare. Many plans also have copays or limits on how often you can use them.</li>
                     <li>Food cards are a special extra benefit. You usually need to qualify, often by having a
                         long-term health condition like diabetes or heart disease. Many plans put food on one card
                         together with other items, like over-the-counter health products, so the amount is shared.</li>
@@ -218,6 +232,7 @@
 
     <!-- Pop-up for people with no prescriptions (a real dialog, not a browser alert, so it's readable and accessible) -->
     <dialog id="fit-dialog" class="gb-dialog" aria-labelledby="fit-title">
+            <form method="dialog" class="gb-dialog__x-form"><button class="gb-dialog__x" type="submit" aria-label="Close">&times;</button></form>
         <h2 id="fit-title"></h2>
         <p id="fit-text"></p>
         <p class="gb-dialog__cta">Speak to a licensed representative now.</p>

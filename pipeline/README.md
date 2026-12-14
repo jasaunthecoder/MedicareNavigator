@@ -59,6 +59,10 @@ You should see 5 numbered steps print out, ending with `Done.` If you see a red
    - `PlanArea.txt`: which counties each plan is sold in
    - `PlanRegionArea.txt`: Regional PPO plans are sold by whole states, not counties
    - `pbp_b13i_b19b_services_vbid_ssbci.txt`: special extra benefits; "Food and Produce" (`pbp_b13i_fd_*`) is the food card
+   - `pbp_b16_dental.txt`, `pbp_b17_eye_exams_wear.txt`, `pbp_b18_hearing_exams_aids.txt`: the most each plan pays
+     toward dental care, eyewear and hearing aids (for the "Must include" checkboxes)
+   - `pbp_mrx.txt`: whether the plan includes Part D drug coverage (`mrx_drug_ben_yn`, 2 = no). Plans
+     without it are a common pick for veterans, who get prescriptions from VA or TRICARE
 2. **Clean.** Drops employer/union-only plans (regular people can't join those). Keeps plans
    that answered "yes" to the giveback, plus every D-SNP. Works out each plan's food card per
    month. Plans file it two ways: on its own ("Food and Produce: $100 every month"), or inside a
@@ -106,5 +110,10 @@ Keep the 2027 folder and you have what you need for a year-over-year comparison 
   back more than your actual Part B premium, and plans can change mid-year.
 - **The SSA crosswalk is from 2018.** Every county with a 2027 giveback plan matched, but
   newer county changes (like Connecticut's 2022 planning regions) aren't in it.
-- **Map tiles.** The background map uses free CARTO tiles. They're fine for a portfolio and
-  light traffic; a busy production site should check CARTO's usage terms.
+- **Map tiles.** The background map uses free OpenStreetMap tiles. They're fine for a portfolio and
+  light traffic; a busy production site should follow OpenStreetMap's tile usage policy or pay for a tile service.
+- **"VA or TRICARE" is a view, not a plan type.** CMS has no "veteran plan" flag. The view shows
+  every giveback plan and puts plans without drug coverage first, since VA and TRICARE already
+  cover prescriptions.
+- **No LIS food card data.** The old CMS program (VBID) that let plans give food cards to people
+  with Extra Help (LIS) ended after 2025, so the 2027 files have no LIS-based food benefits.

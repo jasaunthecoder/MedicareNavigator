@@ -7,27 +7,23 @@
 
 /* --- map + glass search card --- */
 .gb-map-section { padding: 0 0 24px; background: var(--bg-soft); }
-.gb-map-wrap { position: relative; }
+/* Search card on the left, map on the right, so the card never covers any states */
+.gb-map-wrap { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 20px; align-items: start; }
 #map {
-  height: 600px;
+  height: 640px;
   border-radius: var(--radius);
   box-shadow: var(--shadow);
   background: #dfe6ee;
   z-index: 0;
 }
 
-/* Reuses .plan-search (transparent + 8px blur + see-through white border) from style.css,
-   but sits in the top-right corner of the map instead of over the hero photo. */
+/* Reuses .plan-search's look from style.css, but on solid white beside the map. */
 .plan-search.gb-search {
-  position: absolute;
-  /* bottom-left corner sits over the ocean and Mexico, so it hides no U.S. counties */
-  top: auto;
-  right: auto;
-  left: 20px;
-  bottom: 36px;
-  width: min(440px, calc(100% - 100px));
+  position: static;
+  order: -1; /* card first (left), even though it comes after the map in the page */
+  width: auto;
   margin: 0;
-  z-index: 1000; /* above the map tiles */
+  background: #fff;
 }
 .gb-search__label {
   display: block;
@@ -113,15 +109,9 @@
 
 /* --- smaller screens: search card moves above the map --- */
 @media (max-width: 760px) {
-  .plan-search.gb-search {
-    position: relative;
-    left: auto;
-    bottom: auto;
-    width: auto;
-    margin: 0 0 16px;
-    background: #fff;
-  }
-  .gb-map-wrap { display: flex; flex-direction: column-reverse; }
+  .plan-search.gb-search { margin: 0 0 16px; }
+  .gb-map-wrap { display: flex; flex-direction: column; }
+  #map { width: 100%; }
   #map { height: 420px; }
   .gb-plan { grid-template-columns: 1fr; }
   .gb-amount { grid-row: auto; }
@@ -161,7 +151,7 @@
   box-shadow: 0 24px 60px rgba(11, 37, 69, 0.35);
 }
 .gb-dialog::backdrop { background: rgba(11, 37, 69, 0.55); }
-.gb-dialog h2 { text-align: center; margin: 0 0 12px; font-size: 1.6rem; }
+.gb-dialog h2 { text-align: center; margin: 0 0 12px; padding: 0 40px; font-size: 1.6rem; }
 .gb-dialog p { font-size: 1.15rem; }
 .gb-dialog .btn--call { margin: 8px 0 4px; }
 .gb-dialog__small { font-size: 0.95rem !important; color: var(--text-soft); }
@@ -203,3 +193,16 @@
   color: var(--navy);
 }
 .leaflet-tooltip.gb-city::before { display: none; }
+
+/* Must-include checkboxes (dental, eyewear, hearing aids) */
+.gb-need { border: 0; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.gb-need legend { font-weight: 700; color: var(--navy); font-size: 1rem; margin-bottom: 6px; padding: 0; }
+.gb-need label { display: inline-flex; align-items: center; gap: 6px; font-size: 1rem; cursor: pointer; }
+.gb-need input { width: 20px; height: 20px; accent-color: var(--teal, #0e7c86); }
+.gb-extras { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.95rem; margin: 4px 0; color: #33404d; }
+.gb-extra.on { background: #fff4cc; border-radius: 6px; padding: 0 6px; }
+.gb-tag.good { background: #dff3e4; color: #1d5b2c; }
+.gb-va { border-left: 4px solid var(--navy, #0b2545); }
+.gb-dialog__x-form { position: absolute; top: 8px; right: 8px; margin: 0; }
+.gb-dialog__x { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #eef1f4; color: var(--navy, #0b2545); font-size: 1.8rem; line-height: 1; cursor: pointer; }
+.gb-dialog__x:hover, .gb-dialog__x:focus-visible { background: #dfe5ea; }

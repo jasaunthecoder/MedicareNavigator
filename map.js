@@ -58,10 +58,14 @@ const MODES = {
     ],
   },
 };
+MODES.va = { ...MODES.giveback }; // VA / TRICARE view: same giveback numbers and colors
 const NONE_COLOR = "#eef1f4";
+// The two views that are about Part B givebacks (the others are about food cards)
+const isGiveback = () => state.mode === "giveback" || state.mode === "va";
 
 const state = {
-  meds: "", shownFit: {}, summary: null, zips: null, layers: {}, map: null, mode: "giveback", fips: null, zip: null,
+  acted: false, // pop-ups only open after the person does something, never just from opening a link
+  meds: "", need: { dental: false, vision: false, hearing: false }, shownFit: {}, summary: null, zips: null, layers: {}, map: null, mode: "giveback", fips: null, zip: null,
   states: null, stateLayers: {}, stateFips: null, counties: null, cityDots: null, countyShapes: null, cityList: [], stateAbbr: {},
 };
 
@@ -112,7 +116,7 @@ function countyTip(fips) {
   const { max, count } = countyValue(fips);
   const m = MODES[state.mode];
   let line;
-  if (state.mode === "giveback") {
+  if (isGiveback()) {
     line = count ? `Up to ${money(max)}/mo · ${plural(count, m.noun)}` : "No giveback plans found";
   } else {
     line = !count ? `No ${m.noun[1]} found` : max ? `${plural(count, m.noun)} · food card up to about ${money(max)}/mo` : `${plural(count, m.noun)} · no food card amount listed`;
@@ -135,9 +139,9 @@ function stateValue(st) {
 function stateTip(feature) {
   const { max, counties } = stateValue(feature.id);
   const m = MODES[state.mode];
-  const what = state.mode === "giveback" ? "giveback" : "food card";
+  const what = isGiveback() ? "giveback" : "food card";
   return `<strong>${esc(feature.properties.name)}</strong><br>` +
-    (max ? `Highest ${what}: up to ${state.mode === "giveback" ? "" : "about "}${money(max)}/mo<br>` : `No ${what} amounts found<br>`) +
+    (max ? `Highest ${what}: up to ${isGiveback() ? "" : "about "}${money(max)}/mo<br>` : `No ${what} amounts found<br>`) +
     `${counties} ${counties === 1 ? "county" : "counties"} with ${m.noun[1]} · <em>tap to see counties</em>`;
 }
 
@@ -244,7 +248,7 @@ function showState(st, { fit = true } = {}) {
       onEachFeature: (f, layer) => {
         state.layers[f.id] = layer;
         layer.bindTooltip(countyTip(f.id), { sticky: true });
-        layer.on("click", () => showCounty(f.id, { zoom: false }));
+        layer.on("click", () => { state.acted = true; showCounty(f.id, { zoom: false }); });
       },
     }).addTo(state.map);
     // City dots (state abbreviation is the 2nd item; match it to this state's name)
@@ -293,14 +297,31 @@ function tagsFor(p) {
     tags.push(`<span class="gb-tag warn">Special Needs Plan (${esc(p.snp)}): only for people who qualify</span>`);
   }
   if (p.partial) tags.push(`<span class="gb-tag warn">Covers part of this county</span>`);
+  if (state.mode === "va" && p.noRx) {
+    tags.push(`<span class="gb-tag good">No drug coverage: built to pair with VA or TRICARE pharmacy</span>`);
+  }
   return `<div class="gb-tags">${tags.join("")}</div>`;
 }
+
+// Dental, eyewear and hearing aid allowances the plan filed. true = covered, no dollar limit listed.
+const EXTRAS = [["dental", "Dental"], ["vision", "Eyewear"], ["hearing", "Hearing aids"]];
+function extrasLine(p) {
+  const e = p.extras || {};
+  const parts = EXTRAS.filter(([k]) => e[k]).map(([k, label]) =>
+    `<span class="gb-extra${state.need[k] ? " on" : ""}"><strong>${label}:</strong> ${e[k] === true ? "covered" : "up to " + esc(e[k])}</span>`);
+  return parts.length ? `<div class="gb-extras">${parts.join("")}</div>` : "";
+}
+const hasNeeds = (p) => EXTRAS.every(([k]) => !state.need[k] || (p.extras && p.extras[k]));
+const needWords = () => EXTRAS.filter(([k]) => state.need[k]).map(([, l]) => l.toLowerCase());
+// Dollar figure in an allowance like "$2,000 a year" (used to sort by it)
+const extraDollars = (v) => (typeof v === "string" ? Number((v.match(/\$([\d,.]+)/) || [, "0"])[1].replace(/,/g, "")) : 0);
 
 function givebackCard(p) {
   return `<li class="gb-plan">
       <div class="gb-amount">${money(p.amount)}<small>a month back</small></div>
       <div class="gb-plan-name">${esc(p.name)}</div>
       <div class="gb-plan-meta">${esc(p.company)} · Plan ID ${esc(p.id)}</div>
+      ${extrasLine(p)}
       ${tagsFor(p)}
     </li>`;
 }
@@ -322,6 +343,7 @@ function dsnpCard(p) {
       <div class="gb-amount">${amount}</div>
       <div class="gb-plan-name">${esc(p.name)}</div>
       <div class="gb-plan-meta">${esc(p.company)} · Plan ID ${esc(p.id)}</div>
+      ${extrasLine(p)}
       <div class="gb-food-note">${note}${p.amount ? ` <strong>Also gives back ${money(p.amount)} a month on your Part B premium.</strong>` : ""}</div>
       ${tagsFor(p)}
     </li>`;
@@ -339,7 +361,8 @@ async function showCounty(fips, { zoom = true } = {}) {
   if (zoom) focusCounty(fips);
 
   const where = nameOf(fips);
-  const giveback = state.mode === "giveback";
+  const giveback = isGiveback();
+  const va = state.mode === "va";
   if (!state.summary.counties[fips] || !countyValue(fips).count) {
     detail.innerHTML = `<div class="gb-summary gb-error">We didn't find any ${PLAN_YEAR}
       ${giveback ? "plans with a Part B giveback" : state.mode === "csnp" ? "chronic condition plans" : "Dual Special Needs Plans"} in ${esc(where)}.
@@ -351,13 +374,33 @@ async function showCounty(fips, { zoom = true } = {}) {
   if (state.fips !== fips) return; // the person already picked another county
 
   const chronic = state.mode === "csnp";
-  const list = giveback ? c.giveback : chronic ? c.csnp : c.dsnp;
+  let list = (giveback ? c.giveback : chronic ? c.csnp : c.dsnp).filter(hasNeeds);
+  if (va) {
+    // Plans without drug coverage first: VA and TRICARE already cover prescriptions.
+    list = [...list.filter((p) => p.noRx), ...list.filter((p) => !p.noRx)];
+  } else if (state.need.hearing) {
+    // Asked for hearing aids: put the biggest hearing aid allowance first.
+    list = [...list].sort((a, b) => extraDollars(b.extras.hearing) - extraDollars(a.extras.hearing));
+  }
+  const needs = needWords();
+  const needNote = needs.length
+    ? `<div class="gb-summary gb-needs">Showing only plans that include <strong>${needs.join(" and ")}</strong>.
+       Amounts are the most the plan pays toward it, as filed with Medicare.</div>`
+    : "";
   const card = giveback ? givebackCard : dsnpCard;
   const foodMax = chronic ? c.csnpFoodMax : c.foodMax;
   const n = list.length;
+  if (!n) {
+    detail.innerHTML = `${needNote}<div class="gb-summary gb-error">No plans here matched everything you checked.
+      Try unchecking one, or <a href="tel:18557992538">call 1-855-799-2538</a> to talk about your options.</div>`;
+    return;
+  }
+  const noRx = list.filter((p) => p.noRx).length;
+  const topGiveback = Math.max(0, ...list.map((p) => p.amount || 0));
   const headline = giveback
     ? `In <strong>${esc(where)}</strong>, <strong>${n}</strong> plan${n === 1 ? "" : "s"} filed a Part B giveback for ${PLAN_YEAR}.<br>
-       The highest filed amount is <strong class="big">${money(c.givebackMax)}</strong> a month.`
+       The highest filed amount is <strong class="big">${money(topGiveback)}</strong> a month.` +
+      (va ? `<br>${plural(noRx, ["plan has", "plans have"])} no drug coverage, made for people who get prescriptions from VA or TRICARE.` : "")
     : `In <strong>${esc(where)}</strong>, there ${n === 1 ? "is" : "are"} <strong>${plural(n,
         chronic ? ["chronic condition plan", "chronic condition plans"] : ["Dual Special Needs Plan", "Dual Special Needs Plans"])}</strong>
        ${chronic ? "(for people with conditions like diabetes, heart failure or COPD)" : "(for people with Medicare and Medicaid)"} for ${PLAN_YEAR}.<br>` +
@@ -366,7 +409,8 @@ async function showCounty(fips, { zoom = true } = {}) {
         : "None of them listed a food card amount.");
   detail.innerHTML = `
     <div class="gb-summary">${headline}</div>
-    ${giveback ? medsAdvice() : ""}
+    ${va ? vaNote() : giveback ? medsAdvice() : ""}
+    ${needNote}
     <ul class="gb-plans">${list.slice(0, SHOW_FIRST).map(card).join("")}</ul>
     ${n > SHOW_FIRST ? `<button class="btn btn--secondary gb-more" type="button">Show all ${n} plans</button>` : ""}`;
   if (giveback) maybeShowFit(fips, c.givebackMax);
@@ -405,7 +449,7 @@ function searchZip(zip) {
       .map((f) => `<button type="button" data-fips="${f}" aria-pressed="false">${esc(nameOf(f))}</button>`)
       .join("")}</div>
     <div class="gb-detail"></div>`;
-  box.querySelectorAll(".gb-county-pick button").forEach((b) => b.addEventListener("click", () => showCounty(b.dataset.fips)));
+  box.querySelectorAll(".gb-county-pick button").forEach((b) => b.addEventListener("click", () => { state.acted = true; showCounty(b.dataset.fips); }));
   showCounty(counties[0]);
 }
 
@@ -425,15 +469,27 @@ function medsAdvice() {
     overall. <a href="tel:18557992538">Call 1-855-799-2538</a> and an agent can compare both for you.</div>`;
 }
 
+// Many veterans worry a Medicare Advantage plan will replace their VA or TRICARE. It doesn't.
+// Sources: tricare.mil/FAQs/TRICARE-with-Medicare/TRIMed_Advantage, and VA's guidance that veterans 65+ enroll in Medicare.
+function vaNote() {
+  return `<div class="gb-summary gb-advice gb-va"><strong>You keep your VA or TRICARE benefits.</strong>
+    Joining a Medicare Advantage plan doesn't take them away. TRICARE For Life still works as your second payer, and you
+    can still get care at the VA. Many veterans pick a plan with a giveback and no drug coverage, because VA or TRICARE
+    already covers their prescriptions. Plans have their own doctor networks, so check yours first.
+    <a href="tel:18557992538">Speak to a licensed representative now: 1-855-799-2538</a>.</div>`;
+}
+
 function maybeShowFit(fips, max) {
   const dlg = $("#fit-dialog");
-  if (state.meds !== "0" || !max || state.shownFit[fips] || !dlg || typeof dlg.showModal !== "function") return;
-  state.shownFit[fips] = true;
-  $("#fit-title").textContent = "A giveback plan may be a good fit for you";
+  const va = state.mode === "va";
+  const key = state.mode + "-" + fips;
+  if (!state.acted || (state.meds !== "0" && !va) || !max || state.shownFit[key] || !dlg || typeof dlg.showModal !== "function") return;
+  state.shownFit[key] = true;
+  $("#fit-title").textContent = va ? "Veterans: you may get money back each month" : "A giveback plan may be a good fit for you";
   // Careful wording: Medicare marketing rules don't allow promising a person a specific amount.
   $("#fit-text").innerHTML = `Plans in <strong>${esc(nameOf(fips))}</strong> filed Part B givebacks of
-    <strong>up to ${money(max)} a month</strong> for ${PLAN_YEAR}. That money would go back into your Social Security
-    check.`;
+    <strong>up to ${money(max)} a month</strong> for ${PLAN_YEAR}. That money could go back into your Social Security
+    check.${va ? " You keep your VA or TRICARE benefits." : ""}`;
   $("#fit-small").textContent = "Free to call. Benefits vary by plan and area. You must live in the plan's service area to join.";
   dlg.showModal();
 }
@@ -442,7 +498,7 @@ function maybeShowFood(fips, max) {
   const dlg = $("#fit-dialog");
   const key = state.mode + "-" + fips;
   const chronic = state.mode === "csnp";
-  if (!max || state.shownFit[key] || !dlg || typeof dlg.showModal !== "function") return;
+  if (!state.acted || !max || state.shownFit[key] || !dlg || typeof dlg.showModal !== "function") return;
   state.shownFit[key] = true;
   $("#fit-title").textContent = "Plans near you offer a food card";
   $("#fit-text").innerHTML = `${chronic ? "Chronic condition plans" : "Dual Special Needs Plans"} in <strong>${esc(nameOf(fips))}</strong> offer food cards of
@@ -466,8 +522,8 @@ function setMode(mode) {
 // ---------- start ----------
 async function start() {
   const params = new URLSearchParams(location.search);
-  if (params.get("medicaid") === "1" || params.get("chronic") === "1") {
-    state.mode = params.get("medicaid") === "1" ? "dsnp" : "csnp";
+  if (params.get("medicaid") === "1" || params.get("chronic") === "1" || params.get("va") === "1") {
+    state.mode = params.get("medicaid") === "1" ? "dsnp" : params.get("chronic") === "1" ? "csnp" : "va";
     $(`#mode-${state.mode}`).checked = true;
     $("#meds-row").hidden = true;
   }
@@ -492,13 +548,30 @@ async function start() {
 
   $("#zip-form").addEventListener("submit", (e) => {
     e.preventDefault();
+    state.acted = true;
     searchZip($("#zip-input").value.trim());
   });
   $("#meds").addEventListener("change", (e) => {
     state.meds = e.target.value;
+    state.acted = true;
     if (state.fips) showCounty(state.fips, { zoom: false });
   });
-  document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", () => setMode(r.value)));
+  for (const k of (params.get("need") || "").split(",")) {
+    if (k in state.need) state.need[k] = $(`#need-${k}`).checked = true;
+  }
+  // Easy ways out of the pop-up: the X, a click outside it, or the Esc key (built into <dialog>).
+  const dlg = $("#fit-dialog");
+  dlg.addEventListener("click", (e) => {
+    const r = dlg.getBoundingClientRect();
+    const outside = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (outside) dlg.close();
+  });
+  document.querySelectorAll(".gb-need input").forEach((box) =>
+    box.addEventListener("change", () => {
+      state.need[box.value] = box.checked;
+      if (state.fips) showCounty(state.fips, { zoom: false });
+    }));
+  document.querySelectorAll('input[name="mode"]').forEach((r) => r.addEventListener("change", () => { state.acted = true; setMode(r.value); }));
 
   // Let people share a link like map.html?zip=32601 or map.html?zip=32601&medicaid=1
   const shared = params.get("zip");

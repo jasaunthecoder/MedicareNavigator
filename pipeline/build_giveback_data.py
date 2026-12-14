@@ -104,6 +104,18 @@ def extract(year: int) -> dict[str, pd.DataFrame]:
             "food": read_tab(zf, "pbp_b13i_b19b_services_vbid_ssbci.txt", [
                 "bid_id", "pbp_b13i_fd_bendesc_yn", "pbp_b13i_fd_maxplan_amt", "pbp_b13i_fd_maxplan_per",
             ]),
+            # Extras seniors ask about: dental, eyewear, hearing aids, and whether the plan has drug coverage
+            "dental": read_tab(zf, "pbp_b16_dental.txt", [
+                "bid_id", "pbp_b16b_maxplan_pv_amt", "pbp_b16b_maxplan_pv_per",
+                "pbp_b16c_maxplan_cmp_amt", "pbp_b16c_maxplan_cmp_per", "pbp_b16b_bendesc_oe_amo", "pbp_b16c_bendesc_rs_amo",
+            ]),
+            "vision": read_tab(zf, "pbp_b17_eye_exams_wear.txt", [
+                "bid_id", "pbp_b17b_bendesc_yn", "pbp_b17b_comb_maxplan_amt", "pbp_b17b_comb_maxplan_per",
+            ]),
+            "hearing": read_tab(zf, "pbp_b18_hearing_exams_aids.txt", [
+                "bid_id", "pbp_b18b_bendesc_yn", "pbp_b18b_maxplan_amt", "pbp_b18b_maxplan_per",
+            ]),
+            "drugs": read_tab(zf, "pbp_mrx.txt", ["bid_id", "mrx_drug_ben_yn"]),
             # PlanArea: one row per plan per county it is sold in (big file, ~170 MB)
             "areas": read_tab(zf, "PlanArea.txt", [
                 "bid_id", "county_code", "partial_flag", "eghp_flag", "county", "stcd",
@@ -162,6 +174,41 @@ def food_card(data: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return best.set_index("bid_id")
 
 
+def allowance_text(amt, per) -> str | None:
+    """'2000.00', '3' -> '$2,000 a year'"""
+    a = pd.to_numeric(amt, errors="coerce")
+    if pd.isna(a) or a <= 0:
+        return None
+    words = {"1": "every 3 years", "2": "every 2 years", "3": "a year", "4": "every 6 months", "5": "every 3 months", "7": "a month"}
+    return f"${a:,.0f} {words.get(per, '')}".strip()
+
+
+def extras(data: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    """Dental, eyewear and hearing aid allowances, and whether the plan includes Part D drug coverage.
+    A value of True means 'covered, but no dollar limit was listed'."""
+    out = {}
+    d = data["dental"].set_index("bid_id")
+    for bid, r in d.iterrows():
+        txt = allowance_text(r["pbp_b16c_maxplan_cmp_amt"], r["pbp_b16c_maxplan_cmp_per"]) or \
+              allowance_text(r["pbp_b16b_maxplan_pv_amt"], r["pbp_b16b_maxplan_pv_per"])
+        covered = pd.notna(r["pbp_b16b_bendesc_oe_amo"]) or pd.notna(r["pbp_b16c_bendesc_rs_amo"]) or txt
+        if covered:
+            out.setdefault(bid, {})["dental"] = txt or True
+    v = data["vision"].set_index("bid_id")
+    for bid, r in v[v["pbp_b17b_bendesc_yn"] == "1"].iterrows():
+        out.setdefault(bid, {})["vision"] = allowance_text(r["pbp_b17b_comb_maxplan_amt"], r["pbp_b17b_comb_maxplan_per"]) or True
+    h = data["hearing"].set_index("bid_id")
+    for bid, r in h[h["pbp_b18b_bendesc_yn"] == "1"].iterrows():
+        out.setdefault(bid, {})["hearing"] = allowance_text(r["pbp_b18b_maxplan_amt"], r["pbp_b18b_maxplan_per"]) or True
+    no_rx = set(data["drugs"].loc[data["drugs"]["mrx_drug_ben_yn"] == "2", "bid_id"])
+    rows = [{"bid_id": b, "extras": out.get(b, {}), "no_rx": b in no_rx}
+            for b in set(out) | no_rx | set(data["drugs"]["bid_id"])]
+    print(f"           extras: {sum('dental' in e for e in out.values()):,} dental, "
+          f"{sum('vision' in e for e in out.values()):,} eyewear, {sum('hearing' in e for e in out.values()):,} hearing aids, "
+          f"{len(no_rx):,} without drug coverage")
+    return pd.DataFrame(rows).set_index("bid_id")
+
+
 def clean(data: dict[str, pd.DataFrame]) -> pd.DataFrame:
     print("2. CLEAN    keeping plans open to individuals")
     plans = data["plans"].merge(data["premiums"], on="bid_id", how="inner")
@@ -181,6 +228,8 @@ def clean(data: dict[str, pd.DataFrame]) -> pd.DataFrame:
     food = food_card(data)
     plans = plans.join(food[["monthly", "amt", "months", "label", "combined"]].add_prefix("food_"), on="bid_id")
     plans["has_food"] = plans["bid_id"].isin(food.index)
+
+    plans = plans.join(extras(data), on="bid_id")
 
     keep = plans["has_giveback"] | plans["is_dsnp"] | plans["snp"].eq("Chronic Condition")
     return plans[keep]
@@ -282,6 +331,10 @@ def plan_record(r, partial: bool) -> dict:
             food["monthly"] = float(r.food_monthly)
             food["filed"] = f"${r.food_amt:,.2f} {PERIOD_WORDS.get(int(r.food_months), '')}".strip()
         rec["food"] = food
+    if isinstance(r.extras, dict) and r.extras:
+        rec["extras"] = r.extras
+    if r.no_rx is True:
+        rec["noRx"] = True
     if partial:
         rec["partial"] = True
     return rec
