@@ -1,10 +1,35 @@
 # MedicareNavigator
 
-A Medicare help website for people 65+. It started as a hand-coded landing page and grew into a full site with an interactive **Part B Giveback & Food Card Map**, built from real government plan data.
+### 👉 [See the live map](https://jasaunthecoder.github.io/MedicareNavigator/map.html)
 
-By **Jasaun Knight**: former Medicare agent moving into tech as a developer and entrepreneur, training in data analytics (Per Scholas) and data engineering.
+**What it is:** a free map that shows which Medicare plans in your county give money back on your Part B premium (a "Part B giveback") or come with a food card.
+
+**The problem:** seniors ask "Can I get money back on my Social Security check?" every day. Medicare publishes the answer every year, but only as a 23 MB zip of raw text files. No free tool showed it by county.
+
+**How it helps:** pick your state and county, or type your ZIP, and see the giveback plans near you in seconds. Filters narrow it down by Medicaid, prescriptions, dental, vision and hearing.
+
+2027 data: **1,141 giveback plans** in **2,927 of 3,221 counties**.
+
+## How to run it
+
+You only need this to run it on your own computer. To just use it, open the [live map](https://jasaunthecoder.github.io/MedicareNavigator/map.html).
+
+1. Download the project:
+   ```bash
+   git clone https://github.com/jasaunthecoder/MedicareNavigator.git
+   cd MedicareNavigator
+   ```
+2. Start a small web server (needs Python):
+   ```bash
+   python -m http.server 8000
+   ```
+3. Open [http://localhost:8000/map.html](http://localhost:8000/map.html) in your browser.
+
+You need the server because the map loads its data files, and browsers block that when you double-click the HTML file.
 
 ---
+
+By **Jasaun Knight**: former Medicare agent moving into tech, training in data analytics (Per Scholas) and data engineering. I hand-coded the original landing page; the map, data pipeline and articles were built with Claude Code (an AI coding assistant), with me directing.
 
 ## Why I built it
 
@@ -59,27 +84,11 @@ See [`pipeline/README.md`](pipeline/README.md) for the plain-English steps to re
 - **HTML, CSS and JavaScript** for the site, with no framework.
 - **Leaflet** with OpenStreetMap tiles for the map.
 - **Python** for the data pipeline.
+- **Claude Code** (AI coding assistant) to build the map, pipeline and articles.
 - **Data sources:**
   - CMS PBP Benefits 2027
   - Census ZIP-to-county (ZCTA) file
   - SSA-to-FIPS county code crosswalk
-
-## Run it on your computer
-
-```bash
-git clone https://github.com/jasaunthecoder/MedicareNavigator.git
-cd MedicareNavigator
-python -m http.server 8000
-```
-
-- `git clone <link>` downloads a copy of the project from GitHub into a new folder.
-- `cd MedicareNavigator` moves you into that folder ("change directory").
-- `python -m http.server 8000` starts a tiny web server on your computer.
-  - `-m` means "run a module that comes with Python."
-  - `http.server` is that module.
-  - `8000` is the port number, like a door number on your computer.
-
-Then open `http://localhost:8000` in your browser. You need the server because the map loads its data files, and browsers block that when you just double-click the HTML file.
 
 ## Not finished yet
 
