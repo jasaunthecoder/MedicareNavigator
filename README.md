@@ -90,20 +90,6 @@ See [`pipeline/README.md`](pipeline/README.md) for the plain-English steps to re
   - Census ZIP-to-county (ZCTA) file
   - SSA-to-FIPS county code crosswalk
 
-## Not finished yet
-
-- These menu pages aren't written yet:
-  - Giveback Companies
-  - What is Medicare
-  - Original Medicare
-  - Parts A B C D Explained
-  - Enrollment Periods
-  - Supplement Companies
-  - About, Privacy Policy, Terms and Contact
-- **Forms:** the call-back and lead forms are preview only. They need a form service link (for example, Formspree) and a Privacy Policy, and the consent wording needs a compliance (FMO) review before going live.
-- **Article figures:** some articles still use 2025 numbers and need a fact-check for 2027.
-- **Footer:** the agency details are placeholders (`[#]`, `[Agency legal name]`).
-
 ## Disclaimer
 
 Medicare Navigator is an independent insurance agency, not connected with or endorsed by the U.S. government or the federal Medicare program. Plan benefits vary by plan and area and change every year.
