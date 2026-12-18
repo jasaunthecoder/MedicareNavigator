@@ -162,7 +162,7 @@ a { color: var(--teal); }
   border-right: 2px solid var(--teal);
   border-bottom: 2px solid var(--teal);
   transform: translateY(-3px) rotate(45deg);
-  transition: transform 0.25s ease;
+  transition: transform 0.3s ease;
 }
 /* On hover (or when the menu is opened by keyboard/tap) the chevron turns counterclockwise to point up */
 .main-nav .has-sub:hover > a::after,
@@ -170,10 +170,15 @@ a { color: var(--teal); }
   transform: translateY(1px) rotate(-135deg);
 }
 @media (prefers-reduced-motion: reduce) {
-  .main-nav .has-sub > a::after { transition: none; }
+  .main-nav .has-sub > a::after,
+  .main-nav .sub { transition: none; }
 }
 .main-nav .sub {
-  display: none;
+  display: flex;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
   position: absolute;
   top: 100%;
   left: 0;
@@ -187,9 +192,19 @@ a { color: var(--teal); }
 }
 .main-nav .sub a { font-weight: 500; font-size: 1rem; }
 .main-nav .has-sub:hover > .sub,
-.main-nav .has-sub:focus-within > .sub { display: flex; }
+.main-nav .has-sub:focus-within > .sub {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
 /* Only one menu open at a time: a menu kept open by a click (focus) closes when you hover a different one */
-.main-nav:hover .has-sub:focus-within:not(:hover) > .sub { display: none; }
+.main-nav:hover .has-sub:focus-within:not(:hover) > .sub {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
+}
 
 .nav-toggle { display: none; }
 .nav-toggle__btn { display: none; }
@@ -469,7 +484,7 @@ h2 {
   .main-nav { max-height: calc(100vh - 120px); overflow-y: auto; }
   .main-nav .has-sub > a::after { display: none; }
   .main-nav > ul > li > a { font-weight: 800; }
-  .main-nav .sub { display: flex; position: static; min-width: 0; padding: 0 0 8px 16px; border: 0; box-shadow: none; }
+  .main-nav .sub { display: flex; visibility: visible; opacity: 1; transform: none; transition: none; position: static; min-width: 0; padding: 0 0 8px 16px; border: 0; box-shadow: none; }
   .main-nav .sub a { padding: 10px 8px; font-size: 1rem; }
   .nav-toggle:checked ~ .main-nav { display: block; }
 }
