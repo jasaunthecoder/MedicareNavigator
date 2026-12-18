@@ -151,8 +151,10 @@ a { color: var(--teal); }
   white-space: nowrap;
   text-decoration: none;
   border-radius: 8px;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
-.main-nav a:hover { background: var(--teal-light); }
+.main-nav a:hover,
+.main-nav .has-sub:hover > a { background: var(--teal-light); }
 .main-nav .has-sub { position: relative; }
 .main-nav .has-sub > a::after {
   content: "";
@@ -170,6 +172,7 @@ a { color: var(--teal); }
   transform: translateY(1px) rotate(-135deg);
 }
 @media (prefers-reduced-motion: reduce) {
+  .main-nav a,
   .main-nav .has-sub > a::after,
   .main-nav .sub { transition: none; }
 }
