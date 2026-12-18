@@ -162,6 +162,15 @@ a { color: var(--teal); }
   border-right: 2px solid var(--teal);
   border-bottom: 2px solid var(--teal);
   transform: translateY(-3px) rotate(45deg);
+  transition: transform 0.25s ease;
+}
+/* On hover (or when the menu is opened by keyboard/tap) the chevron turns counterclockwise to point up */
+.main-nav .has-sub:hover > a::after,
+.main-nav .has-sub:focus-within > a::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-nav .has-sub > a::after { transition: none; }
 }
 .main-nav .sub {
   display: none;
@@ -459,7 +468,7 @@ h2 {
   .main-nav a { padding: 14px 8px; font-size: 1.1rem; }
   .main-nav { max-height: calc(100vh - 120px); overflow-y: auto; }
   .main-nav .has-sub > a::after { display: none; }
-  .main-nav .has-sub > a { font-weight: 800; }
+  .main-nav > ul > li > a { font-weight: 800; }
   .main-nav .sub { display: flex; position: static; min-width: 0; padding: 0 0 8px 16px; border: 0; box-shadow: none; }
   .main-nav .sub a { padding: 10px 8px; font-size: 1rem; }
   .nav-toggle:checked ~ .main-nav { display: block; }
