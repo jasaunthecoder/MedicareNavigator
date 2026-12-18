@@ -34,6 +34,11 @@ img { max-width: 100%; height: auto; display: block; }
 
 a { color: var(--teal); }
 
+/* Smooth hover: any link or button whose colors change on hover fades over 0.2s instead of snapping */
+a, button, .btn, label, summary {
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
 .container {
   width: 100%;
   max-width: 1160px;
@@ -151,8 +156,10 @@ a { color: var(--teal); }
   white-space: nowrap;
   text-decoration: none;
   border-radius: 8px;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
-.main-nav a:hover { background: var(--teal-light); }
+.main-nav a:hover,
+.main-nav .has-sub:hover > a { background: var(--teal-light); }
 .main-nav .has-sub { position: relative; }
 .main-nav .has-sub > a::after {
   content: "";
@@ -162,9 +169,24 @@ a { color: var(--teal); }
   border-right: 2px solid var(--teal);
   border-bottom: 2px solid var(--teal);
   transform: translateY(-3px) rotate(45deg);
+  transition: transform 0.3s ease;
+}
+/* On hover (or when the menu is opened by keyboard/tap) the chevron turns counterclockwise to point up */
+.main-nav .has-sub:hover > a::after,
+.main-nav .has-sub:focus-within > a::after {
+  transform: translateY(1px) rotate(-135deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .main-nav a,
+  .main-nav .has-sub > a::after,
+  .main-nav .sub { transition: none; }
 }
 .main-nav .sub {
-  display: none;
+  display: flex;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
   position: absolute;
   top: 100%;
   left: 0;
@@ -178,9 +200,19 @@ a { color: var(--teal); }
 }
 .main-nav .sub a { font-weight: 500; font-size: 1rem; }
 .main-nav .has-sub:hover > .sub,
-.main-nav .has-sub:focus-within > .sub { display: flex; }
+.main-nav .has-sub:focus-within > .sub {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition-delay: 0s;
+}
 /* Only one menu open at a time: a menu kept open by a click (focus) closes when you hover a different one */
-.main-nav:hover .has-sub:focus-within:not(:hover) > .sub { display: none; }
+.main-nav:hover .has-sub:focus-within:not(:hover) > .sub {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease, visibility 0s linear 0.2s;
+}
 
 .nav-toggle { display: none; }
 .nav-toggle__btn { display: none; }
@@ -459,8 +491,8 @@ h2 {
   .main-nav a { padding: 14px 8px; font-size: 1.1rem; }
   .main-nav { max-height: calc(100vh - 120px); overflow-y: auto; }
   .main-nav .has-sub > a::after { display: none; }
-  .main-nav .has-sub > a { font-weight: 800; }
-  .main-nav .sub { display: flex; position: static; min-width: 0; padding: 0 0 8px 16px; border: 0; box-shadow: none; }
+  .main-nav > ul > li > a { font-weight: 800; }
+  .main-nav .sub { display: flex; visibility: visible; opacity: 1; transform: none; transition: none; position: static; min-width: 0; padding: 0 0 8px 16px; border: 0; box-shadow: none; }
   .main-nav .sub a { padding: 10px 8px; font-size: 1rem; }
   .nav-toggle:checked ~ .main-nav { display: block; }
 }
@@ -511,4 +543,28 @@ h2 {
   .call-card[open] { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 0 28px; }
   .call-card__or { margin-top: 0; padding-top: 0; border-top: 0; }
   .call-card__formcol { padding-left: 26px; border-left: 1px solid #e3e8ef; }
+}
+
+/* Pop-ups (call card on every page, food card form on the map page) fade and rise in, and fade out on close.
+   Browsers that don't support this just open them instantly, like before. */
+dialog.call-card, dialog.gb-lead {
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  transition: opacity 0.25s ease, transform 0.25s ease,
+    overlay 0.25s ease allow-discrete, display 0.25s ease allow-discrete;
+}
+dialog.call-card[open], dialog.gb-lead[open] { opacity: 1; transform: none; }
+@starting-style {
+  dialog.call-card[open], dialog.gb-lead[open] { opacity: 0; transform: translateY(12px) scale(0.98); }
+}
+dialog.call-card::backdrop, dialog.gb-lead::backdrop {
+  background-color: rgba(11, 37, 69, 0);
+  transition: background-color 0.25s ease, overlay 0.25s ease allow-discrete, display 0.25s ease allow-discrete;
+}
+dialog.call-card[open]::backdrop, dialog.gb-lead[open]::backdrop { background-color: rgba(11, 37, 69, 0.55); }
+@starting-style {
+  dialog.call-card[open]::backdrop, dialog.gb-lead[open]::backdrop { background-color: rgba(11, 37, 69, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.call-card, dialog.gb-lead, dialog.call-card::backdrop, dialog.gb-lead::backdrop { transition: none; }
 }
